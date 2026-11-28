@@ -1,0 +1,57 @@
+# CycleOn 학습용 배포 (Lightsail 한 대). backend 폴더에서: docker compose -f compose.prod.yml up -d --build
+# 비밀값과 설정은 같은 폴더의 .env에서 읽는다(.env는 Git에 올리지 않는다).
+name: cycleon
+
+x-backend: &backend
+  build: .
+  image: cycleon-backend
+  env_file: .env
+  environment:
+    # .env의 DATABASE_URL(127.0.0.1)을 덮어쓴다. 컨테이너끼리는 서비스 이름(db)으로 찾는다
+    DATABASE_URL: postgresql+asyncpg://cycleon:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD를 .env에 넣으세요}@db:5432/cycleon
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cycleon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD를 .env에 넣으세요}
+      POSTGRES_DB: cycleon
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # ports가 없다: DB는 서버 밖으로 열지 않는다. api·collector는 compose 내부 네트워크로 접속한다
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cycleon -d cycleon"]
+      interval: 5s
+      retries: 10
+
+  # 테이블 만들기·변경. 한 번 실행하고 끝난다(api·collector는 이게 성공해야 시작)
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    restart: unless-stopped
+    ports:
+      - "8100:8100"   # 0006: Lightsail 방화벽에서 내 IP만 허용. 0007에서 리버스 프록시 뒤로 숨긴다
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  collector:
+    <<: *backend
+    command: ["python", "-m", "app.collectors.seoul_bike"]
+    # 생각해 볼 것(DEP3): 키 오류면 수집기는 일부러 종료한다(D12). unless-stopped는 그래도 다시 띄운다
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
