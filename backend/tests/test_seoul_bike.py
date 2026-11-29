@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, timezone
 import httpx
 import pytest
 
-from app.collectors.seoul_bike import (CollectionError, ProviderStopped, fetch_capture, parse_page, parse_row)
+from app.collectors.seoul_bike import (CollectionError, ProviderStopped, fetch_capture, parse_page, parse_row,
+                                       wait_seconds)
+from app.core.config import Settings
 
 T0 = datetime(2026, 11, 6, 5, 0, tzinfo=timezone.utc)
 KEY = "test-key-abc"
@@ -132,3 +134,41 @@ def test_capture_stops_on_quota_error():
     fake = FakeSeoul([raw(1)], {1: httpx.Response(200, json=result("ERROR-337"))})
     with pytest.raises(ProviderStopped):
         capture(fake)
+
+
+XML_KEY_ERROR = "<RESULT><CODE>INFO-100</CODE><MESSAGE><![CDATA[인증키가 유효하지 않습니다.]]></MESSAGE></RESULT>"
+
+
+def test_capture_stops_on_xml_key_error():
+    """인증키 오류는 json을 요청해도 XML로 온다(2026-11-29 실제 응답). 일시 오류가 아니라 ProviderStopped여야 한다."""
+    fake = FakeSeoul([raw(1)], {1: httpx.Response(200, text=XML_KEY_ERROR)})
+    with pytest.raises(ProviderStopped):
+        capture(fake)
+
+
+def test_capture_unknown_non_json_is_temporary_error():
+    fake = FakeSeoul([raw(1)], {1: httpx.Response(200, text="<html>점검 중</html>")})
+    with pytest.raises(CollectionError) as err:
+        capture(fake)
+    assert not isinstance(err.value, ProviderStopped)
+
+
+# 다음 회차까지 기다릴 시간 (D42: 키 오류·한도 초과면 종료하지 않고 쉬었다가 다시 시도)
+
+SETTINGS = Settings(_env_file=None, CYCLEON_COLLECTION_INTERVAL_SECONDS=120, CYCLEON_PROVIDER_RETRY_SECONDS=3600)
+
+
+def test_wait_normal_round_uses_remaining_interval():
+    assert wait_seconds(None, 5.2, SETTINGS) == pytest.approx(114.8)
+
+
+def test_wait_never_negative_when_round_was_slow():
+    assert wait_seconds(None, 300, SETTINGS) == 0
+
+
+def test_wait_skipped_round_keeps_interval():
+    assert wait_seconds(CollectionError("server"), 5, SETTINGS) == pytest.approx(115)
+
+
+def test_wait_provider_stopped_waits_retry_interval():
+    assert wait_seconds(ProviderStopped("provider_ERROR-337"), 5, SETTINGS) == 3600

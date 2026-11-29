@@ -21,6 +21,7 @@
 import argparse
 import asyncio
 import logging
+import re
 import sys
 import time
 import uuid
@@ -131,11 +132,23 @@ def parse_page(payload: dict) -> list[dict]:
     raise CollectionError(f"provider_{code}")
 
 
+def xml_result(text: str) -> dict:
+    """XML 오류 응답에서 CODE만 꺼내 JSON 오류 응답과 같은 모양으로 만든다. CODE가 없으면 CollectionError."""
+    match = re.search(r"<CODE>\s*([A-Z]+-\d+)\s*</CODE>", text)
+    if not match:
+        raise CollectionError("provider_not_json")
+    return {"RESULT": {"CODE": match.group(1)}}
+
+
 async def fetch_page(http: httpx.AsyncClient, api_key: str, first: int) -> list[dict]:
     """first번째부터 1,000건을 요청한다. 네트워크·HTTP 오류는 httpx 예외 그대로 올라간다."""
     response = await http.get(f"/{api_key}/json/bikeList/{first}/{first + PAGE_SIZE - 1}/")
     response.raise_for_status()
-    return parse_page(response.json())
+    try:
+        payload = response.json()
+    except ValueError:  # 인증키 오류는 json을 요청해도 XML로 온다: <RESULT><CODE>INFO-100</CODE>...</RESULT>
+        payload = xml_result(response.text)
+    return parse_page(payload)
 
 
 async def fetch_capture(http: httpx.AsyncClient, api_key: str, *,
@@ -193,10 +206,21 @@ async def _maintain_views(session, settings: Settings) -> tuple[int, int]:
     return judged, expired
 
 
+def wait_seconds(error: Exception | None, elapsed: float, settings: Settings) -> float:
+    """이번 회차가 끝난 뒤 다음 회차까지 기다릴 시간(초).
+
+    인증키 오류·한도 초과(ProviderStopped)면 provider_retry_seconds만큼 쉬고 다시 시도한다(D42).
+    그 밖에는 수집 간격에서 이번 회차에 걸린 시간을 뺀다(음수면 0).
+    """
+    if isinstance(error, ProviderStopped):
+        return settings.provider_retry_seconds
+    return max(0.0, settings.collection_interval_seconds - elapsed)
+
+
 async def run(settings: Settings, *, once: bool = False) -> int:
     """수집 → 저장 → 마이 리포트 판정·정리 → 오래된 재고 삭제를 interval마다 반복한다. 종료 코드를 돌려준다.
 
-    - ProviderStopped: 즉시 종료 (키·한도 문제는 사람이 확인해야 함)
+    - ProviderStopped(인증키 오류·한도 초과): 종료하지 않고 provider_retry_seconds 뒤 다시 시도(D42). --once면 1
     - CollectionError: 경고만 남기고 다음 회차로
     - 그 밖(네트워크, 응답 형식, DB 오류 등): 오류 종류만 남기고 다음 회차로.
       예외 메시지에는 인증키가 든 URL이 있을 수 있어 남기지 않는다.
@@ -217,6 +241,7 @@ async def run(settings: Settings, *, once: bool = False) -> int:
         async with httpx.AsyncClient(base_url=settings.seoul_api_base_url, timeout=10) as http:
             while True:
                 tick = time.monotonic()
+                error: Exception | None = None
                 try:
                     capture = await fetch_capture(http, api_key)
                     async with sessions() as session:
@@ -228,15 +253,17 @@ async def run(settings: Settings, *, once: bool = False) -> int:
                                 len(capture.pages), (capture.completed_at - capture.started_at).total_seconds(),
                                 judged, expired, removed)
                 except ProviderStopped as exc:
-                    logger.error("collector stopped: %s", exc.reason)
-                    return 1
+                    error = exc
+                    logger.error("collector paused: %s, retry in %ds", exc.reason, settings.provider_retry_seconds)
+                    if once:
+                        return 1
                 except CollectionError as exc:
                     logger.warning("capture skipped: %s", exc.reason)
                 except Exception as exc:  # noqa: BLE001  수집기는 한 번의 오류로 죽지 않는다
                     logger.error("capture failed: %s", type(exc).__name__)
                 if once:
                     return 0
-                await asyncio.sleep(max(0.0, settings.collection_interval_seconds - (time.monotonic() - tick)))
+                await asyncio.sleep(wait_seconds(error, time.monotonic() - tick, settings))
     finally:
         await engine.dispose()
 
