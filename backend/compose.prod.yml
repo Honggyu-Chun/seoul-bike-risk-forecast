@@ -37,9 +37,11 @@ services:
 
   api:
     <<: *backend
+    # 믿는 프록시는 caddy뿐이다. 그 요청의 X-Forwarded-For만 실제 사용자 IP로 받아들인다(README). '*' 금지
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8100", "--forwarded-allow-ips", "10.10.10.10"]
     restart: unless-stopped
-    ports:
-      - "8100:8100"   # 0006: Lightsail 방화벽에서 내 IP만 허용. 0007에서 리버스 프록시 뒤로 숨긴다
+    # ports가 없다(0008): 밖에서는 caddy를 거쳐서만 들어온다
+    networks: [default, edge]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -47,11 +49,37 @@ services:
   collector:
     <<: *backend
     command: ["python", "-m", "app.collectors.seoul_bike"]
-    # 생각해 볼 것(DEP3): 키 오류면 수집기는 일부러 종료한다(D12). unless-stopped는 그래도 다시 띄운다
     restart: unless-stopped
     depends_on:
       migrate:
         condition: service_completed_successfully
+  
+  # HTTPS 담당(0008). 인증서를 받아 HTTPS를 끝내고, 요청을 api로 넘긴다
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"     # 인증서 발급 확인 + http로 온 요청을 https로 보내기
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:?SITE_HOST를 .env에 넣으세요}
+    volumes:
+      - ./caddy:/etc/caddy:ro    # Caddyfile이 있는 폴더(파일 하나만 연결하지 않는다)
+      - caddy_data:/data         # 인증서와 개인 키. 지우면 다시 발급받아야 한다
+      - caddy_config:/config
+    networks:
+      edge:
+        ipv4_address: 10.10.10.10
+    depends_on: [api]
+
+networks:
+  # caddy와 api만 있는 네트워크. caddy는 default 네트워크에 없으므로 db에 닿지 못한다
+  edge:
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
 
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
