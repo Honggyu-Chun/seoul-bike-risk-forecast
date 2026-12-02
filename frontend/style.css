@@ -1,0 +1,883 @@
+
+/* 기본 설정 */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, "Malgun Gothic", sans-serif;
+  color: #172033;
+  background-color: #ffffff;
+}
+
+/* 상단 메뉴 */
+.header {
+  height: 60px;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.logo {
+  color: #2fc653;
+  font-size: 23px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+nav {
+  display: flex;
+  gap: 16px;
+}
+
+nav a,
+.report-link {
+  color: #172033;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+/* 로그인 영역 */
+.login-container {
+  min-height: calc(100vh - 60px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 105px 20px 60px;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 340px;
+}
+
+.login-box h1 {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 0 0 36px;
+  text-align: center;
+  font-size: 12px;
+  color: #7b8494;
+}
+
+/* 입력창 */
+#loginForm {
+  display: flex;
+  flex-direction: column;
+}
+
+#loginForm label {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+#loginForm input {
+  width: 100%;
+  height: 39px;
+  padding: 0 13px;
+  margin-bottom: 20px;
+  border: 1px solid #d9dee7;
+  border-radius: 5px;
+  font-size: 12px;
+  outline: none;
+}
+
+#loginForm input:focus {
+  border-color: #2fc653;
+}
+
+#loginForm input::placeholder {
+  color: #a5adba;
+}
+
+/* 로그인 버튼 */
+.login-btn {
+  width: 100%;
+  height: 39px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 5px;
+  background-color: #2fc653;
+  color: white;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.login-btn:hover {
+  background-color: #26ac47;
+}
+
+/* 비밀번호 찾기 / 회원가입 */
+.login-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  margin: 18px 0 25px;
+}
+
+.login-links a {
+  color: #3278ed;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.divider {
+  width: 1px;
+  height: 15px;
+  background-color: #d9dee7;
+}
+
+/* 로그인 없이 둘러보기 */
+.guest-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 39px;
+  border: 1px solid #d9dee7;
+  border-radius: 5px;
+  color: #7b8494;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.guest-btn:hover {
+  background-color: #f5f7f9;
+}
+
+/* 작은 화면 대응 */
+@media (max-width: 600px) {
+  .header {
+    padding: 0 16px;
+  }
+
+  .header-left {
+    gap: 10px;
+  }
+
+  nav {
+    gap: 8px;
+  }
+
+  .logo {
+    font-size: 18px;
+  }
+
+  .login-container {
+    padding-top: 80px;
+  }
+}
+
+/* 회원가입 화면 */
+.signup-box {
+  padding-top: 0;
+}
+
+.signup-box .description {
+  margin-bottom: 30px;
+}
+
+.signup-box .login-btn {
+  margin-top: 12px;
+}
+
+.signup-footer {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 12px;
+  color: #7b8494;
+}
+
+.signup-footer a {
+  margin-left: 8px;
+  color: #3278ed;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.signup-footer a:hover {
+  text-decoration: underline;
+}
+
+/* 회원가입 입력창 세로 정렬 */
+#signupForm {
+  display: flex;
+  flex-direction: column;
+}
+
+#signupForm label {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+#signupForm input {
+  width: 100%;
+  height: 39px;
+  padding: 0 13px;
+  margin-bottom: 20px;
+  border: 1px solid #d9dee7;
+  border-radius: 5px;
+  font-size: 12px;
+  outline: none;
+}
+
+#signupForm input:focus {
+  border-color: #2fc653;
+}
+
+#signupForm input::placeholder {
+  color: #a5adba;
+}
+
+/* 서비스 소개 화면 */
+.about-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 80px 24px;
+}
+
+.about-hero {
+  text-align: center;
+  margin-bottom: 65px;
+}
+
+.about-hero h1 {
+  font-size: 32px;
+  margin-bottom: 18px;
+}
+
+.about-hero p {
+  font-size: 15px;
+  color: #7b8494;
+  line-height: 1.8;
+}
+
+/* 기능 소개 카드 */
+.about-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.feature-card {
+  padding: 38px 25px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  text-align: center;
+  background-color: #ffffff;
+}
+
+.feature-icon {
+  font-size: 36px;
+  margin-bottom: 20px;
+}
+
+.feature-card h2 {
+  font-size: 19px;
+  margin-bottom: 15px;
+}
+
+.feature-card p {
+  font-size: 13px;
+  line-height: 1.8;
+  color: #7b8494;
+}
+
+/* 하단 안내 */
+.about-bottom {
+  margin-top: 75px;
+  text-align: center;
+}
+
+.about-bottom h2 {
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+
+.about-bottom p {
+  color: #7b8494;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.about-start-btn {
+  display: inline-block;
+  padding: 14px 36px;
+  background-color: #2fc653;
+  color: white;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.about-start-btn:hover {
+  background-color: #26ac47;
+}
+
+/* 작은 화면 대응 */
+@media (max-width: 768px) {
+  .about-container {
+    padding: 50px 20px;
+  }
+
+  .about-hero h1 {
+    font-size: 25px;
+  }
+
+  .about-features {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================================
+   서비스 소개 화면 - 피그마 디자인
+================================== */
+
+.about-page {
+  min-height: 100vh;
+  background-color: #f7f8f7;
+}
+
+/* 서비스 소개 상단 메뉴 */
+.about-page .header {
+  background-color: #ffffff;
+  height: 56px;
+  padding: 0 6%;
+}
+
+.about-page .logo {
+  font-size: 18px;
+  color: #006b50;
+}
+
+.about-page nav {
+  gap: 24px;
+}
+
+.about-page nav a {
+  font-size: 12px;
+}
+
+.about-page nav a.active {
+  font-weight: bold;
+  color: #111827;
+}
+
+.about-login-link {
+  color: #006b50;
+  font-size: 12px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+/* 전체 콘텐츠 */
+.service-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 65px 20px;
+}
+
+/* 메인 소개 */
+.service-intro {
+  max-width: 620px;
+  margin-bottom: 26px;
+}
+
+.service-intro h1 {
+  font-size: 30px;
+  font-weight: 700;
+  color: #10232b;
+  margin: 0 0 18px;
+  line-height: 1.4;
+}
+
+.service-intro p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: #344054;
+  margin: 0;
+}
+
+/* 기능 카드 */
+.service-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.service-card {
+  min-height: 110px;
+  padding: 22px 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background-color: #ffffff;
+}
+
+.service-card h2 {
+  font-size: 15px;
+  color: #10232b;
+  margin: 0 0 12px;
+}
+
+.service-card p {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #475467;
+  margin: 0;
+}
+
+/* 하단 안내 */
+.service-notice {
+  margin-top: 26px;
+  padding: 20px 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background-color: #f1f3f2;
+}
+
+.service-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #475467;
+}
+
+/* 반응형 */
+@media (max-width: 768px) {
+  .service-container {
+    padding: 40px 20px;
+  }
+
+  .service-intro h1 {
+    font-size: 24px;
+  }
+
+  .service-features {
+    grid-template-columns: 1fr;
+  }
+
+  .about-page nav {
+    gap: 12px;
+  }
+}
+
+/* 비밀번호 찾기 / 재설정 화면 */
+.password-page {
+  background: #ffffff;
+  min-height: 100vh;
+}
+
+.password-container {
+  display: flex;
+  justify-content: center;
+  padding: 85px 20px 60px;
+}
+
+.password-box {
+  width: 100%;
+  max-width: 340px;
+}
+
+.step-label {
+  color: #8993a3;
+  font-size: 12px;
+  margin: 0 0 12px;
+}
+
+.password-box h1 {
+  font-size: 23px;
+  margin: 0 0 26px;
+  font-weight: 700;
+}
+
+.password-box form {
+  display: flex;
+  flex-direction: column;
+}
+
+.password-box label {
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.password-box input {
+  height: 39px;
+  width: 100%;
+  border: 1px solid #d9dee7;
+  border-radius: 5px;
+  padding: 0 13px;
+  font-size: 12px;
+  margin-bottom: 22px;
+}
+
+.password-box input:focus {
+  outline: none;
+  border-color: #2fc653;
+}
+
+.password-box input::placeholder {
+  color: #a5adba;
+}
+
+.password-help {
+  font-size: 11px;
+  color: #8993a3;
+  margin: -10px 0 24px;
+}
+
+.password-btn {
+  height: 39px;
+  border: none;
+  border-radius: 5px;
+  background: #2fc653;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.password-btn:hover {
+  background: #26ac47;
+}
+
+.password-message {
+  margin-top: 18px;
+  padding: 18px;
+  background: #f5f6f8;
+  border-radius: 6px;
+  color: #667085;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.password-message[hidden] {
+  display: none;
+}
+
+.password-footer {
+  margin-top: 45px;
+  color: #8993a3;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+/* ==================================
+   프로필 설정 화면
+================================== */
+
+.profile-page {
+  background-color: #f7f8f7;
+  min-height: 100vh;
+}
+
+.profile-page .header {
+  background-color: #ffffff;
+  padding: 0 6%;
+}
+
+.profile-page .logo {
+  color: #006b50;
+  font-size: 18px;
+}
+
+.profile-header-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.profile-user {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.profile-header-right a {
+  font-size: 12px;
+  color: #667085;
+  text-decoration: none;
+}
+
+/* 전체 레이아웃 */
+.profile-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px;
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 20px;
+}
+
+.profile-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 프로필 카드 */
+.profile-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.profile-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  background: #008c72;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.profile-info h1 {
+  margin: 0 0 5px;
+  font-size: 17px;
+}
+
+.profile-info p {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #475467;
+}
+
+.profile-info small {
+  color: #667085;
+  font-size: 11px;
+}
+
+.profile-edit-btn {
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  border: 1px solid #d9dee7;
+  border-radius: 7px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* 이메일 카드 */
+.email-label {
+  font-size: 11px;
+  color: #667085;
+  margin: 0 0 5px;
+}
+
+.email-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.email-row strong {
+  font-size: 14px;
+}
+
+.email-warning {
+  font-size: 11px;
+  color: #b45309;
+  margin: 5px 0 0;
+}
+
+.outline-btn {
+  padding: 9px 13px;
+  border: 1px solid #008c72;
+  background: white;
+  border-radius: 8px;
+  color: #006b50;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 즐겨찾기 */
+.favorites-area {
+  align-self: start;
+}
+
+.favorites-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.favorites-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.favorites-list {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.favorite-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid #eef0f2;
+  font-size: 13px;
+}
+
+.favorite-item:last-child {
+  border-bottom: none;
+}
+
+.favorite-delete {
+  border: none;
+  background: none;
+  color: #667085;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.favorites-help {
+  font-size: 11px;
+  color: #667085;
+  margin-top: 10px;
+}
+
+/* 작은 화면 대응 */
+@media (max-width: 768px) {
+  .profile-container {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-header-right {
+    gap: 10px;
+  }
+}
+
+/* 모바일 헤더 정리 */
+@media (max-width: 600px) {
+  .header {
+    height: auto;
+    min-height: 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .header-left {
+    display: contents;
+  }
+
+  .logo {
+    align-self: center;
+    font-size: 22px;
+  }
+
+  .header nav {
+    display: flex;
+    justify-content: space-evenly;
+    flex-wrap: nowrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .header nav a {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .header .report-link {
+    align-self: center;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+
+
+/* 서비스 소개 모바일 헤더 정리 */
+@media (max-width: 600px) {
+  .about-page .header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    height: auto;
+    padding: 12px 16px;
+  }
+
+  .about-page .header-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  .about-page .header nav {
+    display: flex;
+    justify-content: space-evenly;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .about-page .about-login-link {
+    align-self: center;
+    margin: 0;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+
+
+/* 프로필 설정 모바일 헤더 */
+@media (max-width: 600px) {
+  .profile-page .header {
+    align-items: center;
+  }
+
+  .profile-page .profile-header-right {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+}
+
+
+
+

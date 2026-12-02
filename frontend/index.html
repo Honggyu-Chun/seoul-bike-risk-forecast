@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CycleOn - 따릉이 대여소 추천</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="main.css">
+  <script src="config.js"></script>
+  <script>
+    (function () {
+      if (typeof CONFIG !== "undefined" && CONFIG.KAKAO_MAP_APP_KEY) {
+        const script = document.createElement("script");
+        script.type = "text/javascript";
+        script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${CONFIG.KAKAO_MAP_APP_KEY}&libraries=services&autoload=false`;
+        script.onload = function () {
+          kakao.maps.load(function () {
+            if (typeof initKakaoMaps === "function") {
+              initKakaoMaps();
+            }
+          });
+        };
+        document.head.appendChild(script);
+      }
+    })();
+  </script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+
+  <!-- 상단 메뉴 (팀원 style.css 공통 헤더 사용) -->
+  <header class="header">
+    <div class="header-left">
+      <a href="index.html" class="logo">🚲 CycleOn</a>
+      <nav>
+        <a href="index.html" class="active">홈</a>
+        <a href="profile.html">프로필 설정</a>
+        <a href="about.html">서비스 소개</a>
+      </nav>
+    </div>
+    <a href="report.html" class="report-link">마이 리포트</a>
+  </header>
+  <main class="cycleon-main">
+
+    <!-- 서버 안내 / 오류 배너 -->
+    <div id="statusBanner" class="status-banner" hidden></div>
+
+    <!-- ==========================================
+         화면 1: 01_메인화면 (위치·시간·반경 입력 및 지도)
+    =========================================== -->
+    <section id="searchView">
+      <div class="page-heading">
+        <h1>따릉이, 타기 전에 미리 확인하세요</h1>
+        <p>이용 예정 시각의 자전거 부족 위험을 예측해 대여소를 추천합니다.</p>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- 왼쪽 입력 카드 + 현재 시각 -->
+        <div class="left-panel">
+          <div class="search-card">
+            <label class="field-label" for="locationInput">어디에서 이용하시나요?</label>
+            <div class="location-row">
+              <input
+                type="text"
+                id="locationInput"
+                placeholder="장소 또는 주소를 검색하세요"
+                value="가천대학교"
+              >
+              <button type="button" id="currentLocBtn" class="gray-btn">현재 위치</button>
+            </div>
+
+            <label class="field-label">언제 이용하시나요?</label>
+            <div class="time-btn-group" id="horizonGroup">
+              <button type="button" class="time-btn active" data-horizon="1">1시간 뒤</button>
+              <button type="button" class="time-btn" data-horizon="2">2시간 뒤</button>
+              <button type="button" class="time-btn" data-horizon="3">3시간 뒤</button>
+            </div>
+
+            <label class="field-label">탐색 반경 (직선거리 · 수동 선택)</label>
+            <div class="radius-btn-group" id="searchRadiusGroup">
+              <button type="button" class="radius-btn active" data-radius="500">500m</button>
+              <button type="button" class="radius-btn" data-radius="1000">1,000m</button>
+              <button type="button" class="radius-btn" data-radius="1500">1,500m</button>
+            </div>
+
+            <button type="button" id="recommendBtn" class="primary-green-btn">
+              대여소 추천받기
+            </button>
+          </div>
+
+          <div class="current-time-area">
+            <span class="current-time-label">현재 시각</span>
+            <div class="current-time-badge" id="currentTimeBadge">14:40 (기준 14:00)</div>
+          </div>
+        </div>
+
+        <!-- 오른쪽 지도 영역 -->
+        <div class="right-panel">
+          <div class="map-box" id="searchMapBox">
+            <div class="map-center-label">
+              <span>주변 따릉이 대여소 지도</span>
+              <div class="my-loc-marker">
+                <span class="blue-dot"></span> 현재 위치
+              </div>
+            </div>
+
+            <button type="button" class="map-pin pin-1" style="top: 22%; left: 24%;" data-index="0">
+              <span class="pin-circle rank-1">1</span>
+              <span class="pin-name" id="searchPinName0">대여소A</span>
+            </button>
+            <button type="button" class="map-pin pin-2" style="top: 19%; left: 72%;" data-index="1">
+              <span class="pin-circle rank-2">2</span>
+              <span class="pin-name" id="searchPinName1">대여소B</span>
+            </button>
+            <button type="button" class="map-pin pin-3" style="top: 60%; left: 64%;" data-index="2">
+              <span class="pin-circle rank-3">3</span>
+              <span class="pin-name" id="searchPinName2">대여소C</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         화면 2: 02_추천결과화면 (지도 + 추천 1~3순위 카드)
+    =========================================== -->
+    <section id="resultView" hidden>
+      <div class="page-heading">
+        <h1>주변 따릉이 대여소 추천</h1>
+        <p>선택한 위치와 이용 예정 시각을 기준으로 주변 대여소를 추천합니다.</p>
+        <div class="result-meta">
+          <p id="selectedSummaryText">선택 위치: 가천대학교 · 이용 예정: 1시간 뒤 · 반경: 500m</p>
+          <p id="currentAddressText">현재 위치: 서울시 강동구 암사동 31</p>
+        </div>
+      </div>
+
+      <div class="two-col-layout">
+        <!-- 왼쪽 지도 영역 -->
+        <div class="left-panel">
+          <div class="map-box" id="resultMapBox">
+            <div class="map-center-label">
+              <span>주변 따릉이 대여소 지도</span>
+              <div class="my-loc-marker">
+                <span class="blue-dot"></span> 현재 위치
+              </div>
+            </div>
+
+            <button type="button" class="map-pin pin-1" style="top: 22%; left: 24%;" data-index="0">
+              <span class="pin-circle rank-1">1</span>
+              <span class="pin-name" id="resultPinName0">대여소A</span>
+            </button>
+            <button type="button" class="map-pin pin-2" style="top: 19%; left: 72%;" data-index="1">
+              <span class="pin-circle rank-2">2</span>
+              <span class="pin-name" id="resultPinName1">대여소B</span>
+            </button>
+            <button type="button" class="map-pin pin-3" style="top: 60%; left: 64%;" data-index="2">
+              <span class="pin-circle rank-3">3</span>
+              <span class="pin-name" id="resultPinName2">대여소C</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 오른쪽 반경 수동 전환 + 추천 1~3순위 카드 + 다시 검색하기 -->
+        <div class="right-panel">
+          <div class="result-radius-bar">
+            <span class="result-radius-label">탐색 반경 변경</span>
+            <div class="radius-btn-group compact" id="resultRadiusGroup">
+              <button type="button" class="radius-btn active" data-radius="500">500m</button>
+              <button type="button" class="radius-btn" data-radius="1000">1,000m</button>
+              <button type="button" class="radius-btn" data-radius="1500">1,500m</button>
+            </div>
+          </div>
+
+          <div id="recommendCardsContainer" class="recommend-cards-list"></div>
+
+          <div class="result-footer-actions">
+            <button type="button" id="resetSearchBtn" class="outline-gray-btn">
+              다시 검색하기
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+</body>
+</html>
