@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CycleOn - 프로필 설정</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body class="profile-page">
+
+  <header class="header">
+    <div class="header-left">
+      <a href="index.html" class="logo">CycleOn</a>
+      <nav>
+        <a href="index.html">홈</a>
+        <a href="report.html">마이 리포트</a>
+        <a href="about.html">서비스 소개</a>
+      </nav>
+    </div>
+
+    <div class="profile-header-right">
+      <span class="profile-user" id="headerUserName">라이더님</span>
+      <a href="report.html" class="report-link">마이 리포트</a>
+    </div>
+  </header>
+
+  <main class="profile-container">
+
+    <!-- 왼쪽 프로필 영역 -->
+    <div class="profile-left">
+
+      <section class="profile-card">
+        <div class="profile-info">
+          <div class="profile-avatar" id="profileAvatar">라</div>
+          <div>
+            <h1 id="profileNickname">라이더</h1>
+            <p id="profileBio">출퇴근은 따릉이로</p>
+            <small id="profileLoginId">아이디 ddareungi_kim</small>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+          <button type="button" id="editProfileBtn" class="profile-edit-btn">
+            닉네임·소개 편집
+          </button>
+          <button type="button" id="uploadAvatarBtn" class="outline-btn">
+            사진 변경
+          </button>
+          <button type="button" id="deleteAvatarBtn" class="outline-btn" hidden>
+            사진 삭제
+          </button>
+          <input type="file" id="avatarFileInput" accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+      </section>
+
+      <section class="profile-card email-card">
+        <p class="email-label">복구용 이메일</p>
+        <div class="email-row">
+          <div>
+            <strong id="profileEmail">rider@example.com</strong>
+            <p class="email-warning" id="profileEmailStatus">
+              인증 전 · 비밀번호 찾기에 쓸 수 없어요
+            </p>
+          </div>
+          <button type="button" id="verifyEmailBtn" class="outline-btn">
+            이메일 등록·인증
+          </button>
+        </div>
+      </section>
+
+      <section class="profile-card">
+        <p class="email-label">계정 및 보안</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          <button type="button" id="changePasswordBtn" class="outline-btn">
+            비밀번호 변경
+          </button>
+          <button type="button" id="logoutAllBtn" class="outline-btn">
+            모든 기기 로그아웃
+          </button>
+          <button type="button" id="deleteAccountBtn" class="outline-btn" style="color:#dc2626; border-color:#fecaca;">
+            회원 탈퇴
+          </button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- 오른쪽 즐겨찾기 영역 -->
+    <section class="favorites-area">
+      <div class="favorites-header">
+        <h2>즐겨찾기 대여소</h2>
+        <button type="button" id="addFavoriteBtn" class="outline-btn">
+          + 지도에서 추가
+        </button>
+      </div>
+
+      <div class="favorites-list" id="favoritesList">
+        <div class="favorite-item">
+          <span>강남역 2번출구 앞</span>
+          <button type="button" class="favorite-delete">삭제</button>
+        </div>
+        <div class="favorite-item">
+          <span>역삼역 3번출구</span>
+          <button type="button" class="favorite-delete">삭제</button>
+        </div>
+        <div class="favorite-item">
+          <span>선릉역 1번출구</span>
+          <button type="button" class="favorite-delete">삭제</button>
+        </div>
+      </div>
+
+      <p class="favorites-help">
+        대여소 상세 화면의 "즐겨찾기에 추가"로도 넣을 수 있어요.
+      </p>
+    </section>
+
+  </main>
+
+</body>
+</html>

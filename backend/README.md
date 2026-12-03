@@ -204,7 +204,7 @@ docker compose start                 # DB 테스트에 필요
 | 확률 `null`, `reason: station_unknown_or_ineligible` / `station_identity_not_verified_for_model` / `historical_model_code_unknown` | 모델 입력에 없거나, 신원이 확인되지 않았거나, 학습하지 않은 대여소(신설·이전 등). 수량은 DB 값으로 그대로 나온다 |
 | 주변·예측·추천 API가 502 `ai_error` (목업 사용 중) | `CYCLEON_AI_CLOCK_CHECK=true`로 목업에 붙음. 목업은 `false`로 |
 | 502 `ai_auth_failed` | `CYCLEON_SERVICE_TOKEN`이 모델 API의 서버 토큰과 다름. 연구실 토큰을 다시 확인한다 |
-| 수집기가 바로 종료 (`collector stopped: provider_INFO-100` 등) | 인증키 오류나 한도 초과. 키를 확인한다. 이때는 재시도하지 않고 멈추도록 되어 있다 |
+| 수집기 로그에 `collector paused: provider_INFO-100, retry in 3600s` 등 | 인증키 오류나 한도 초과. 키를 확인한다. 수집기는 종료하지 않고 `CYCLEON_PROVIDER_RETRY_SECONDS`(기본 3600초)마다 다시 시도한다(D42). 그동안 재고는 갱신되지 않는다 |
 | `alembic` 실행 시 `UnicodeDecodeError` | `alembic.ini`에 한글이 들어감 |
 | import 단계에서 `SyntaxError` (`class Page[R]` 등) | venv가 Python 3.11 이하로 만들어짐. 3.12로 다시 만든다 |
 

@@ -1,0 +1,13 @@
+{$SITE_HOST} {
+	# /api/* 와 /health 는 FastAPI(api 컨테이너)로 넘긴다
+	@backend path /api/* /health
+	handle @backend {
+		reverse_proxy api:8100
+	}
+
+	# 나머지는 프론트 정적 파일(/srv = 저장소의 frontend 폴더, 읽기 전용)
+	handle {
+		root * /srv
+		file_server
+	}
+}

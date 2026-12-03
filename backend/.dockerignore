@@ -1,0 +1,10 @@
+# 빌드 컨텍스트에서 뺀다. Dockerfile이 필요한 것만 COPY하지만, 비밀값이 서버 밖으로 새지 않게 이중으로 막는다
+.env
+.env.*
+!.env.example
+.venv/
+**/__pycache__/
+.pytest_cache/
+tests/
+docs/
+docker/

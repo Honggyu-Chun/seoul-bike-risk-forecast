@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CycleOn - 대여소 상세</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="main.css">
+  <script src="config.js"></script>
+  <!-- 카카오맵 키는 config.js 하나에서 읽는다. 이 페이지는 지도를 바로 그리므로 SDK를 동기로 불러온다 -->
+  <script>
+    if (typeof CONFIG !== "undefined" && CONFIG.KAKAO_MAP_APP_KEY) {
+      document.write('<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + CONFIG.KAKAO_MAP_APP_KEY + '&libraries=services"><\/script>');
+    }
+  </script>
+  <script src="main.js" defer></script>
+</head>
+<body class="detail-page">
+
+  <!-- 상단 메뉴 -->
+  <header class="header">
+    <div class="header-left">
+      <a href="index.html" class="logo">🚲 CycleOn</a>
+      <nav>
+        <a href="index.html">홈</a>
+        <a href="profile.html">프로필 설정</a>
+        <a href="about.html">서비스 소개</a>
+      </nav>
+    </div>
+    <a href="report.html" class="report-link">마이 리포트</a>
+  </header>
+
+  <main class="cycleon-main">
+    <!-- 상세 페이지 오류 / 안내 배너 -->
+    <div id="detailBanner" class="status-banner" hidden></div>
+
+    <div class="page-heading">
+      <h1 id="detailStationName">대여소 이름</h1>
+      <p id="detailStationMeta">현재 실측 수량 및 시간대별 예측 정보입니다.</p>
+      <p id="detailStaleWarning" class="stale-warning-text" hidden>
+        ⚠️ 수신 후 5분이 지난 재고 정보입니다.
+      </p>
+    </div>
+
+    <!-- 해당 대여소 위치 카카오맵 + 길찾기 버튼 영역 -->
+    <div id="detailMapBox" style="width: 100%; height: 240px; border-radius: 12px; margin: 16px 0 24px; border: 1px solid #e2e8f0; overflow: hidden;"></div>
+
+    <div class="detail-grid">
+      <!-- 왼쪽: 이용 시각별 예측 (1시간, 2시간, 3시간 뒤) -->
+      <div class="detail-col">
+        <section class="detail-card">
+          <h2>이용 시각별 예측</h2>
+          <div id="hourlyPredictionList" class="hourly-pred-list"></div>
+          <p class="detail-footnote">
+            ※ 예측은 기준 정각 대비 1·2·3시간 뒤 정각에 자전거가 1대 이상 있을 확률이며, 참고용입니다.
+          </p>
+        </section>
+        <button type="button" id="addFavoriteDetailBtn" class="outline-green-btn">
+          즐겨찾기에 추가
+        </button>
+      </div>
+
+      <!-- 오른쪽: 시간대별 평균 수량 -->
+      <div class="detail-col">
+        <section class="detail-card">
+          <h2>시간대별 평균 수량</h2>
+          <div id="avgChartArea" class="avg-chart-area"></div>
+        </section>
+        <button type="button" id="backToListBtn" class="outline-gray-btn full-width">
+          목록으로 돌아가기
+        </button>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

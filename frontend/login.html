@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CycleOn - 로그인</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- 상단 메뉴 -->
+  <header class="header">
+    <div class="header-left">
+      <a href="index.html" class="logo">🚲 CycleOn</a>
+      <nav>
+        <a href="index.html">홈</a>
+        <a href="profile.html">프로필 설정</a>
+        <a href="about.html">서비스 소개</a>
+      </nav>
+    </div>
+    <a href="report.html" class="report-link">마이 리포트</a>
+  </header>
+
+  <!-- 로그인 영역 -->
+  <main class="login-container">
+    <section class="login-box">
+      <h1>CycleOn에 로그인</h1>
+      <p class="description">
+        로그인하고 나에게 맞는 따릉이 대여소를 추천받아 보세요.
+      </p>
+
+      <form id="loginForm">
+        <label for="userId">아이디</label>
+        <input
+          type="text"
+          id="userId"
+          placeholder="아이디를 입력해주세요"
+          required
+        >
+
+        <label for="password">비밀번호</label>
+        <input
+          type="password"
+          id="password"
+          placeholder="비밀번호를 입력해주세요"
+          required
+        >
+
+        <button type="submit" class="login-btn">
+          로그인
+        </button>
+      </form>
+
+      <div class="login-links">
+        <a href="forgot-password.html">비밀번호 찾기</a>
+        <span class="divider"></span>
+        <a href="signup.html">회원가입</a>
+      </div>
+
+      <a href="index.html" class="guest-btn">
+        로그인 없이 둘러보기
+      </a>
+    </section>
+  </main>
+
+</body>
+</html>
