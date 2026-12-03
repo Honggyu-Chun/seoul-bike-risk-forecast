@@ -58,3 +58,6 @@
 # Local team environments and extracted weights
 **/.venv-*/
 /모델개발/artifacts/team_model/
+
+# Frontend settings differ per environment (local mock vs deployed site). Copy frontend/config.example.js
+/frontend/config.js
