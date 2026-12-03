@@ -956,7 +956,7 @@ function calcAvailableProb(item) {
 }
 
 // 반경 내 전체 대여소 조회 (서울시 실시간 API 우선, 없으면 백엔드/모의 데이터)
-async function fetchNearbyStations(lat, lon, radiusM) {
+async function fetchNearbyStations(lat, lon, radiusM, targetAt) {
   const realNearby = await loadRealSeoulBikeStations(lat, lon, radiusM);
   if (realNearby && realNearby.length > 0) {
     return realNearby;
@@ -966,13 +966,16 @@ async function fetchNearbyStations(lat, lon, radiusM) {
     return createMockNearbyStations(lat, lon).filter((st) => st.distance_m <= radiusM);
   }
 
-  const query = `latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&radius_m=${encodeURIComponent(radiusM)}`;
+  const query = `lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&target_at=${encodeURIComponent(targetAt)}&radius_m=${encodeURIComponent(radiusM)}`;
   try {
     let res = await apiFetch(`/api/stations/nearby?${query}`);
     if (res.status === 404) {
       res = await apiFetch(`/api/stations?${query}`);
     }
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn("주변 대여소 조회 실패:", res.status, await res.text());
+      return [];
+    }
     const data = await res.json();
     if (Array.isArray(data)) return data;
     if (Array.isArray(data.items)) return data.items;
@@ -1048,7 +1051,7 @@ async function fetchAndShowRecommendations() {
             radius_m: appState.radiusM
           })
         }),
-        fetchNearbyStations(appState.latitude, appState.longitude, appState.radiusM)
+        fetchNearbyStations(appState.latitude, appState.longitude, appState.radiusM, selectedTargetAt)
       ]);
 
       appState.nearbyStations = nearbyList;
