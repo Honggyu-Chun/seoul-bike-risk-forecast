@@ -1,0 +1,7 @@
+﻿horizon,method,model,positives,current_zero_positives,current_zero_tp,new_depletion_total,new_depletion_tp,current_positive_fp
+1,persistence,현재 재고 유지,487267,364295,364295,122972,0,0
+1,profile51_profile51_targetlag48,P53,487267,364295,351486,122972,24091,26279
+2,persistence,현재 재고 유지,486899,322115,322115,164784,0,0
+2,profile51_profile51_targetlag48,P51,486899,322115,302994,164784,47283,53838
+3,persistence,현재 재고 유지,486545,293610,293610,192935,0,0
+3,profile51_profile51_targetlag48,P48,486545,293610,272275,192935,64801,80027

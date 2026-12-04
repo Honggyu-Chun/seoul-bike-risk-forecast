@@ -1,0 +1,62 @@
+{
+  "dayP": {
+    "path": "모델개발/artifacts/older_weekly_complete3_h1_20261106/evaluation_complete3_h1_run01/f1_daily.csv",
+    "sha256": "143ee7d83bdd836432a2955c745f5943cb7cb4aa6e219ce809afaef9457a033d"
+  },
+  "dayW": {
+    "path": "모델개발/artifacts/low_stock_weighted_h1_reuse_v3_20261107/evaluation_lowstock_h1_run01/f1_daily.csv",
+    "sha256": "31718e6a7d1cba3d59b316a74c8c47f8e40e8db3d2c5cf25503ec9885fc8138e"
+  },
+  "dayX": {
+    "path": "모델개발/artifacts/xgboost_h1_extmem_fit_run01/evaluation_xgboost_h1_run01/f1_daily.csv",
+    "sha256": "78d35f43429b3a714f1b45e0906be2fc135aa27079684149b36882348789670d"
+  },
+  "metricP": {
+    "path": "모델개발/artifacts/older_weekly_complete3_h1_20261106/evaluation_complete3_h1_run01/metrics.csv",
+    "sha256": "ed50cebdf6605459d8bc1c6a188db847388a7ddd25c57bfe7e5fb266235c8101"
+  },
+  "metricW": {
+    "path": "모델개발/artifacts/low_stock_weighted_h1_reuse_v3_20261107/evaluation_lowstock_h1_run01/metrics.csv",
+    "sha256": "edfaf5791dabd93ada6eaac7195057e8c57f1dbf8c490a78a793de03c68d6f33"
+  },
+  "metricX": {
+    "path": "모델개발/artifacts/xgboost_h1_extmem_fit_run01/evaluation_xgboost_h1_run01/metrics.csv",
+    "sha256": "3df96567484edfc2acd0678034e2843a5abf58c98bd1d3bc3d710800b2891fc1"
+  },
+  "fixed": {
+    "path": "작업기록/CycleOn_기준선전량비교_20261106/report_run01/fixed_method_metrics.csv",
+    "sha256": "a9cc36fd73bc3c30f053641f0307774ac1d7c8cfd2b29abe333cbb92af322fdb"
+  },
+  "baselineDays": {
+    "path": "작업기록/CycleOn_기준선전량비교_20261106/report_run01/daily_confusion.csv",
+    "sha256": "44054fd97847ad9ef07d40b9da338287a266f2df5ee9fbc805229c733cacf3d1"
+  },
+  "bins": {
+    "path": "작업기록/CycleOn_확률서비스_최종선정검증_20261109/data_probability/reliability_bins.csv",
+    "sha256": "1534534882178ac41e437d815e093849253b17592a503e59c68cc1e8a9292f00"
+  },
+  "qa": {
+    "path": "작업기록/CycleOn_Chrome_정밀QA_20261202/API_검증결과.json",
+    "sha256": "1c15481720597a8500bcb07a4a45d2a0711cfd8f2e2eb7d42b26c26c763c3825"
+  },
+  "before": {
+    "path": "작업기록/CycleOn_모델API_잠금개선_20261203/before.json",
+    "sha256": "3782108bf12ee212b401ef64e03abb792bca2bad4c579e3c00dfbb970ac89da9"
+  },
+  "after": {
+    "path": "작업기록/CycleOn_모델API_잠금개선_20261203/after.json",
+    "sha256": "b1dc9fe256f61051e134b8e0266b3fff45880385b80682de6b75c28607073bed"
+  },
+  "reg": {
+    "path": "작업기록/모델전체비교_20261109/workbook_data.json",
+    "sha256": "8e3a738d75905898dfb8707d2493810d795cce99ab89fc072df718a0b36dfe6d"
+  },
+  "release": {
+    "path": "모델개발/artifacts/team_model/cdce471f0ad7ede0/models",
+    "sha256": null
+  },
+  "results": {
+    "path": "모델개발/docs/cycleon/RESULTS_20261110.md",
+    "sha256": "ff9592ca6b2ad349cf075e880f0d7dcb8ab1299befebe841991a39161cf11c88"
+  }
+}

@@ -1,0 +1,19 @@
+﻿horizon,model,group,label,features,gain_share,top_feature
+1,P53,current,현재 재고,2,0.882484262,inventory
+1,P53,history,최근 재고 이력,14,0.076376877,past_24_zero_rate
+1,P53,target,목표 시각 패턴,7,0.012058086,target_hour_7d_zero_rate
+1,P53,nearby,주변 대여소,18,0.015329624,near5_delta_1_known
+1,P53,calendar,시각·달력·대여소 ID,6,0.010572066,hour
+1,P53,weather,기상 예보,6,0.003179086,forecast_RN1
+2,P51,current,현재 재고,2,0.820081947,inventory
+2,P51,history,최근 재고 이력,14,0.116578115,past_24_zero_rate
+2,P51,target,목표 시각 패턴,5,0.030384191,target_hour_7d_zero_rate
+2,P51,nearby,주변 대여소,18,0.011436517,near5_delta_1_mean
+2,P51,calendar,시각·달력·대여소 ID,6,0.017322789,hour
+2,P51,weather,기상 예보,6,0.004196441,forecast_RN1
+3,P48,current,현재 재고,2,0.767002436,inventory
+3,P48,history,최근 재고 이력,14,0.159427292,past_24_zero_rate
+3,P48,target,목표 시각 패턴,2,0.033754017,target_day_lag
+3,P48,nearby,주변 대여소,18,0.012464272,near5_delta_1_mean
+3,P48,calendar,시각·달력·대여소 ID,6,0.022263269,hour
+3,P48,weather,기상 예보,6,0.005088713,forecast_RN1
