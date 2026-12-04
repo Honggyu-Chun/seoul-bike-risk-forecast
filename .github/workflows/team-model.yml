@@ -35,7 +35,7 @@ jobs:
         working-directory: 모델개발
       - run: python -m team_model check
         working-directory: 모델개발
-      - run: python -m unittest team_model.test_service team_model.test_weather_predictions team_model.test_final_inputs -v
+      - run: python -m unittest team_model.test_service team_model.test_weather_predictions team_model.test_final_inputs team_model.test_snapshot_publication -v
         working-directory: 모델개발
       - run: python -m team_model.smoke_http
         working-directory: 모델개발
