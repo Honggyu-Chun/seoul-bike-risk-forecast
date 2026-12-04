@@ -1,0 +1,4 @@
+﻿endpoint,pause_ms,before_ms,after_ms
+/v1/status,350,707.724,6.518
+/v1/predictions,350,707.433,6.728
+/v1/recommendations,350,707.767,6.147

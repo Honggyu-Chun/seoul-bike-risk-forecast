@@ -1,0 +1,203 @@
+{
+  "repository_revision": "f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681",
+  "sources": {
+    "dayP": {
+      "project_path": "모델개발/artifacts/older_weekly_complete3_h1_20261106/evaluation_complete3_h1_run01/f1_daily.csv",
+      "sha256": "143ee7d83bdd836432a2955c745f5943cb7cb4aa6e219ce809afaef9457a033d"
+    },
+    "dayW": {
+      "project_path": "모델개발/artifacts/low_stock_weighted_h1_reuse_v3_20261107/evaluation_lowstock_h1_run01/f1_daily.csv",
+      "sha256": "31718e6a7d1cba3d59b316a74c8c47f8e40e8db3d2c5cf25503ec9885fc8138e"
+    },
+    "dayX": {
+      "project_path": "모델개발/artifacts/xgboost_h1_extmem_fit_run01/evaluation_xgboost_h1_run01/f1_daily.csv",
+      "sha256": "78d35f43429b3a714f1b45e0906be2fc135aa27079684149b36882348789670d"
+    },
+    "metricP": {
+      "project_path": "모델개발/artifacts/older_weekly_complete3_h1_20261106/evaluation_complete3_h1_run01/metrics.csv",
+      "sha256": "ed50cebdf6605459d8bc1c6a188db847388a7ddd25c57bfe7e5fb266235c8101"
+    },
+    "metricW": {
+      "project_path": "모델개발/artifacts/low_stock_weighted_h1_reuse_v3_20261107/evaluation_lowstock_h1_run01/metrics.csv",
+      "sha256": "edfaf5791dabd93ada6eaac7195057e8c57f1dbf8c490a78a793de03c68d6f33"
+    },
+    "metricX": {
+      "project_path": "모델개발/artifacts/xgboost_h1_extmem_fit_run01/evaluation_xgboost_h1_run01/metrics.csv",
+      "sha256": "3df96567484edfc2acd0678034e2843a5abf58c98bd1d3bc3d710800b2891fc1"
+    },
+    "fixed": {
+      "project_path": "작업기록/CycleOn_기준선전량비교_20261106/report_run01/fixed_method_metrics.csv",
+      "sha256": "a9cc36fd73bc3c30f053641f0307774ac1d7c8cfd2b29abe333cbb92af322fdb"
+    },
+    "bins": {
+      "project_path": "작업기록/CycleOn_확률서비스_최종선정검증_20261109/data_probability/reliability_bins.csv",
+      "sha256": "1534534882178ac41e437d815e093849253b17592a503e59c68cc1e8a9292f00"
+    },
+    "qa": {
+      "project_path": "작업기록/CycleOn_Chrome_정밀QA_20261202/API_검증결과.json",
+      "sha256": "1c15481720597a8500bcb07a4a45d2a0711cfd8f2e2eb7d42b26c26c763c3825"
+    },
+    "before": {
+      "project_path": "작업기록/CycleOn_모델API_잠금개선_20261203/before.json",
+      "sha256": "3782108bf12ee212b401ef64e03abb792bca2bad4c579e3c00dfbb970ac89da9"
+    },
+    "after": {
+      "project_path": "작업기록/CycleOn_모델API_잠금개선_20261203/after.json",
+      "sha256": "b1dc9fe256f61051e134b8e0266b3fff45880385b80682de6b75c28607073bed"
+    },
+    "original": {
+      "project_path": "작업기록/CycleOn_확률서비스_최종선정검증_20261109/data_probability/03_probability_distribution.png",
+      "sha256": "9b3cb8759961b5b7213d81358cebdaf6d8a2eb3e1a1c399864a86ca40c7327f3"
+    },
+    "capture": {
+      "project_path": "작업기록/CycleOn_최종발표_시각자료_20261204/capture.json",
+      "sha256": "239ced30004620ebeb9e1e035f4800f8a1fa68088257632020819ea73a6438af"
+    },
+    "heroReceipt": {
+      "project_path": "작업기록/CycleOn_최종발표_실화면검증_20261204/대표화면_최종검증.json",
+      "sha256": "8b22e698b940388cf28370d2c942ac5e336e27ddf3d6ebc99770e4788a16cda0"
+    },
+    "reg": {
+      "project_path": "작업기록/모델전체비교_20261109/workbook_data.json",
+      "sha256": "8e3a738d75905898dfb8707d2493810d795cce99ab89fc072df718a0b36dfe6d"
+    },
+    "publicResults": {
+      "url": "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/모델개발/docs/cycleon/RESULTS_20261110.md"
+    },
+    "systemCode": {
+      "urls": [
+        "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/frontend/main.js",
+        "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/backend/README.md",
+        "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/backend/app/services/ai_relay.py",
+        "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/backend/app/services/stations.py",
+        "https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/f97b2bc6d6db17b7a6a0a63a64f4d82616f5e681/모델개발/docs/cycleon/team_model_openapi.json"
+      ]
+    }
+  },
+  "figures": [
+    {
+      "image": "cycleon-recommendation.png",
+      "image_sha256": "9f569835979856db59fcd3e4e272f24b6ce673f4faa5726207df913984771e8a",
+      "source_keys": [
+        "heroReceipt"
+      ]
+    },
+    {
+      "image": "service-search.png",
+      "image_sha256": "b12c67243fcafceb5aeca0ca3ed9f50bbcc938bd3571dbe1a3ed340902f40641",
+      "source_keys": [
+        "capture"
+      ]
+    },
+    {
+      "image": "service-detail.png",
+      "image_sha256": "4f34fc160cac4ecb0416d58e688d9276838b809650e936d8f9f3ca88bad27484",
+      "source_keys": [
+        "capture"
+      ]
+    },
+    {
+      "image": "archived-probability-distribution.png",
+      "image_sha256": "9b3cb8759961b5b7213d81358cebdaf6d8a2eb3e1a1c399864a86ca40c7327f3",
+      "source_keys": [
+        "original"
+      ]
+    },
+    {
+      "image": "daily-f1-boxplot.png",
+      "image_sha256": "3e191c035d981ef401d528ad8cc6d80e14faa39255dc5e3671711738e76ccde6",
+      "data": "daily-f1.csv",
+      "data_sha256": "07befcb20ee2e73c176a4c58eaa0791b85d81a146963b8cb051a47036596dd45",
+      "source_keys": [
+        "dayP",
+        "dayW",
+        "dayX",
+        "metricP",
+        "metricW",
+        "metricX"
+      ]
+    },
+    {
+      "image": "model-tradeoffs.png",
+      "image_sha256": "fb50513f65cfc2518e952c6103fe054cfb474c815341843d44f7c4ff13525970",
+      "data": "model-operating-points.csv",
+      "data_sha256": "02efa531482ead6f1f0f2e565140c88334342d7829b48843cbd12cd0a4a97f83",
+      "source_keys": [
+        "metricP",
+        "metricW",
+        "metricX"
+      ]
+    },
+    {
+      "image": "experiment-families.png",
+      "image_sha256": "d50f730af9157f79bf121fd82bfe129fcdd07ebd924fe300f35681b1fe41d38a",
+      "data": "experiment-families.csv",
+      "data_sha256": "1347b27d5b3f53a363f1ddea5f525c2d362691258102094846a49a69f8c8514e",
+      "source_keys": [
+        "reg"
+      ]
+    },
+    {
+      "image": "horizon-f1.png",
+      "image_sha256": "db8e0e671c1d213bf2146c3aa09abcbecd164458025fc0c333fc72370af2450c",
+      "data": "horizon-f1.csv",
+      "data_sha256": "e784fb4f7cff9f677cfa9d8fcbd71ad9b8a403b85fbd3c03b3e93466793d6e68",
+      "source_keys": [
+        "fixed",
+        "metricP"
+      ]
+    },
+    {
+      "image": "p53-reliability.png",
+      "image_sha256": "b864026ad142f54d07ae31c688a99d8bbcfb1c02b7107ee03f2c47adf8a6a054",
+      "data": "p53-reliability.csv",
+      "data_sha256": "0013ebc37d702464fedc2146c19199a35bdcc8cada6ff91ccadb7eb80fee906b",
+      "source_keys": [
+        "bins"
+      ]
+    },
+    {
+      "image": "recommendation-replay.png",
+      "image_sha256": "42f21a37c019e82fa2d362f03ac567430f25909c5c86c7db8a4d360cbc72caf2",
+      "data": "recommendation-replay.csv",
+      "data_sha256": "c01729faffa6d56b4abaca68a8d717e1e814f38c4b88f656ef5aa0920adfca5a",
+      "source_keys": [
+        "publicResults"
+      ]
+    },
+    {
+      "image": "evaluation-timeline.png",
+      "image_sha256": "16eb8939c89d8398ea3da49d389048b3e0fafa961b641f72cec215ddf619b446",
+      "source_keys": [
+        "fixed",
+        "publicResults"
+      ]
+    },
+    {
+      "image": "system-architecture.png",
+      "image_sha256": "7b4488cb692d88a7dbc186592addd2092ac9d5b472a2cb01682551b2f149c904",
+      "source_keys": [
+        "systemCode"
+      ]
+    },
+    {
+      "image": "api-overlap.png",
+      "image_sha256": "0f16e95ae0947220e631911ee47329299654cabcd35a9f1ef3cc002def7ceb58",
+      "data": "api-overlap.csv",
+      "data_sha256": "6fae5a83dd83e735f7e8133070a9b1ea45aae5fd534caa6f10dd395ee56d87b9",
+      "source_keys": [
+        "before",
+        "after"
+      ]
+    },
+    {
+      "image": "web-qa-matrix.png",
+      "image_sha256": "3af15629390a6bd9a90f8d71d672a637b7b20ab08e75c98820098df9ecf02d71",
+      "data": "web-qa.csv",
+      "data_sha256": "a273ee482683536f1c13fc54625a29902e5fb04a193bf7efdb6938a2a2bdf2ec",
+      "source_keys": [
+        "qa"
+      ]
+    }
+  ]
+}
