@@ -4,7 +4,7 @@
 
 ![암사역 반경 500m 안의 추천 대여소 세 곳과 현재 재고·가용 확률·거리](assets/cycleon-recommendation.png)
 
-- **실제 조회** · 2026년 12월 4일 13:18, 연구실 PC에서 암사역의 14시 이용을 조회했습니다. 1순위는 암사역 3번 출구로, 당시 재고 25대·직선거리 98m였습니다.
+- **실제 조회** · 2026년 12월 4일 13:18 암사역의 14시 이용을 조회했습니다. 1순위는 암사역 3번 출구로, 당시 재고 25대·직선거리 98m였습니다.
 - **확률 읽기** · 1순위의 모델 추정값은 99.9902%입니다. 화면은 정수로 반올림해 100%로 표시합니다. [검색과 대여소 상세 화면](https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/wiki/Results-and-Usage)
 
 ## 언제 쓰나요?
@@ -54,4 +54,4 @@ python -m team_model demo
 
 - **모델 데모**는 예제 재고·예보로 실제 저장 모델을 호출합니다. [첫 예측 빠른 시작](https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/main/모델개발/docs/cycleon/FINAL_MODEL_QUICKSTART.md)
 - **웹 실행과 검증**은 별도 앱 백엔드와 재고 DB를 사용합니다. [백엔드 실행](https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/blob/main/backend/README.md) · [서울 10곳 통합 QA](https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/wiki/Web-Integration) · [Wiki 홈](https://github.com/Honggyu-Chun/seoul-bike-risk-forecast/wiki)
-- **그림 다시 그리기** · 모든 그래프와 도식은 `assets/src`의 matplotlib 코드로 만들었습니다. `python assets/src/plots.py`는 함께 올린 집계 CSV에서, `python assets/src/diagrams.py`는 코드에서 확인한 구성으로 그립니다.
+
