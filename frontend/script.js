@@ -35,32 +35,7 @@ async function parseErrorMessage(response, fallbackMsg) {
   return fallbackMsg;
 }
 
-// 로그인/가입 직후 브라우저에 저장해 둔 게스트 즐겨찾기를 서버로 옮기기 (POST /api/me/favorites/import)
-async function importGuestFavoritesToServer() {
-  try {
-    const raw = localStorage.getItem(FAVORITES_STORAGE_KEY);
-    if (!raw) return;
-    const list = JSON.parse(raw);
-    if (!Array.isArray(list) || list.length === 0) return;
-
-    const stationIds = list
-      .map((item) => (typeof item === "string" ? item : item.station_id))
-      .filter(Boolean);
-
-    if (stationIds.length === 0) return;
-
-    const res = await accountApiFetch("/api/me/favorites/import", {
-      method: "POST",
-      body: JSON.stringify({ station_ids: stationIds })
-    });
-
-    if (res.ok) {
-      localStorage.removeItem(FAVORITES_STORAGE_KEY);
-    }
-  } catch (e) {}
-}
-
-// 즐겨찾기 항목의 실시간 자전거 수 및 1시간 뒤 확률 포맷팅 (favorites.py)
+// 즐겨찾기 항목의 실시간 자전거 수 및 1시간 뒤 확률 포맷팅
 function formatFavoriteLiveBadge(item) {
   const inv =
     item.latest_inventory !== null && item.latest_inventory !== undefined
@@ -138,7 +113,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      await importGuestFavoritesToServer();
+      // 비로그인 임시 저장소가 남아 있다면 정리
+      localStorage.removeItem(FAVORITES_STORAGE_KEY);
       window.location.href = "index.html";
     } catch (e) {
       alert("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
@@ -213,7 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      await importGuestFavoritesToServer();
+      localStorage.removeItem(FAVORITES_STORAGE_KEY);
       alert("회원가입이 완료되었습니다!");
       window.location.href = "index.html";
     } catch (e) {
@@ -224,8 +200,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 /* =========================================================
    3. 비밀번호 찾기 및 재설정 화면
-      - forgot-password.html -> POST /api/auth/password-reset
-      - reset-password.html  -> POST /api/auth/password-reset/confirm
 ========================================================= */
 document.addEventListener("DOMContentLoaded", function () {
   const forgotForm = document.getElementById("forgotPasswordForm");
@@ -321,11 +295,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 /* =========================================================
    4. 프로필 설정 화면 (profile.html)
-      - GET/PATCH/DELETE /api/me
-      - PUT/DELETE /api/me/avatar
-      - PUT /api/me/password, POST /api/auth/logout, POST /api/me/logout-all
-      - PUT /api/me/email, POST /api/me/email/verification, POST /api/auth/email/verify
-      - GET/PATCH/DELETE /api/me/favorites, PUT /api/me/favorites/order
+      - 로그인한 사용자만 접근 가능하며 내 계정의 즐겨찾기만 표시
 ========================================================= */
 document.addEventListener("DOMContentLoaded", async function () {
   const editBtn = document.getElementById("editProfileBtn");
@@ -355,7 +325,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   async function loadProfileAndFavorites() {
     if (USE_MOCK) {
-      renderProfileFavoritesFromLocal();
+      renderMockFavoritesOnly();
       return;
     }
 
@@ -365,8 +335,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         accountApiFetch("/api/me/favorites")
       ]);
 
-      if (meRes.status === 401) {
-        alert("로그인이 필요한 페이지입니다.");
+      // 로그인하지 않은 경우 로그인 페이지로 이동
+      if (meRes.status === 401 || favRes.status === 401) {
+        alert("로그인 시에만 내 프로필과 즐겨찾기 대여소를 확인할 수 있습니다.");
         window.location.href = "login.html";
         return;
       }
@@ -419,7 +390,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         renderServerFavoritesList(currentFavorites);
       }
     } catch (e) {
-      renderProfileFavoritesFromLocal();
+      if (favoritesList) {
+        favoritesList.innerHTML = `<div class="favorite-item" style="color:#dc2626;">서버에 연결할 수 없어 즐겨찾기 목록을 불러오지 못했습니다.</div>`;
+      }
     }
   }
 
@@ -454,23 +427,15 @@ document.addEventListener("DOMContentLoaded", async function () {
       .join("");
   }
 
-  function renderProfileFavoritesFromLocal() {
+  function renderMockFavoritesOnly() {
     if (!favoritesList) return;
     try {
       const saved = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || "[]");
-      if (saved.length > 0) {
-        currentFavorites = saved;
-        renderServerFavoritesList(saved);
-        return;
-      }
-      // 모의 모드 기본 샘플 표시
-      currentFavorites = [
-        { station_id: "ST-MOCK-1", name: "강남역 2번출구 앞", latest_inventory: 8, available_probability: 0.88 },
-        { station_id: "ST-MOCK-2", name: "역삼역 3번출구", latest_inventory: 5, available_probability: 0.80 },
-        { station_id: "ST-MOCK-3", name: "선릉역 1번출구", latest_inventory: 3, available_probability: 0.72 }
-      ];
+      currentFavorites = Array.isArray(saved) ? saved : [];
       renderServerFavoritesList(currentFavorites);
-    } catch (e) {}
+    } catch (e) {
+      renderServerFavoritesList([]);
+    }
   }
 
   await loadProfileAndFavorites();
@@ -619,6 +584,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         if (USE_MOCK) {
           currentFavorites = reordered;
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(currentFavorites));
           renderServerFavoritesList(currentFavorites);
           return;
         }
@@ -670,11 +636,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         currentFavorites = currentFavorites.filter((s) => s.station_id !== stationId);
         renderServerFavoritesList(currentFavorites);
         if (stationId) {
-          const saved = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || "[]");
-          localStorage.setItem(
-            FAVORITES_STORAGE_KEY,
-            JSON.stringify(saved.filter((s) => s.station_id !== stationId))
-          );
+          localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(currentFavorites));
         }
         return;
       }
@@ -694,7 +656,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
-  // 복구용 이메일 등록 및 인증 메일 발송 (PUT /api/me/email + POST /api/me/email/verification)
+  // 복구용 이메일 등록 및 인증 메일 발송
   const verifyBtn = document.getElementById("verifyEmailBtn");
   if (verifyBtn) {
     verifyBtn.addEventListener("click", async function () {
@@ -739,7 +701,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
-  // 비밀번호 변경 (PUT /api/me/password)
+  // 비밀번호 변경
   const changePasswordBtn = document.getElementById("changePasswordBtn");
   if (changePasswordBtn) {
     changePasswordBtn.addEventListener("click", async function () {
@@ -780,7 +742,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
-  // 모든 기기 로그아웃 (POST /api/me/logout-all)
+  // 모든 기기 로그아웃
   const logoutAllBtn = document.getElementById("logoutAllBtn");
   if (logoutAllBtn) {
     logoutAllBtn.addEventListener("click", async function () {
@@ -793,7 +755,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
-  // 회원 탈퇴 (DELETE /api/me)
+  // 회원 탈퇴
   const deleteAccountBtn = document.getElementById("deleteAccountBtn");
   if (deleteAccountBtn) {
     deleteAccountBtn.addEventListener("click", async function () {
