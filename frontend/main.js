@@ -697,18 +697,41 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
   });
 }
 
+// 첫 화면 지도용: 반경 안 대여소와 지금 수량(예측 없음, AI 상태와 무관). 백엔드가 가까운 순으로 준다.
+// 실패하면 목업으로 바꾸지 않고 빈 목록 + 콘솔 경고(가짜 핀이 진짜처럼 보이지 않게).
+async function fetchStationsInRadius(lat, lon, radiusM) {
+  const query = `lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&radius_m=${encodeURIComponent(radiusM)}`;
+  try {
+    const res = await apiFetch(`/api/stations?${query}`);
+    if (!res.ok) {
+      console.warn("첫 화면 대여소 조회 실패:", res.status, await res.text());
+      return [];
+    }
+    const data = await res.json();
+    return Array.isArray(data.items) ? data.items : [];
+  } catch (e) {
+    console.warn("첫 화면 대여소 조회 실패:", e);
+    return [];
+  }
+}
+
 async function refreshSearchMapPreview() {
-  const realNearby = await loadRealSeoulBikeStations(
-    appState.latitude,
-    appState.longitude,
-    appState.radiusM
-  );
-  const candidates =
-    realNearby && realNearby.length > 0
-      ? realNearby
-      : createMockNearbyStations(appState.latitude, appState.longitude).filter(
-          (st) => st.distance_m <= appState.radiusM
-        );
+  let candidates;
+  if (USE_MOCK) {
+    const realNearby = await loadRealSeoulBikeStations(
+      appState.latitude,
+      appState.longitude,
+      appState.radiusM
+    );
+    candidates =
+      realNearby && realNearby.length > 0
+        ? realNearby
+        : createMockNearbyStations(appState.latitude, appState.longitude).filter(
+            (st) => st.distance_m <= appState.radiusM
+          );
+  } else {
+    candidates = await fetchStationsInRadius(appState.latitude, appState.longitude, appState.radiusM);
+  }
 
   appState.nearbyStations = candidates;
   updateKakaoMapMarkers(searchKakaoMap, searchMapOverlays, candidates.slice(0, 3), candidates);
