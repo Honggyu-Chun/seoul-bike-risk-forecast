@@ -42,6 +42,9 @@ services:
     restart: unless-stopped
     # ports가 없다(0008): 밖에서는 caddy를 거쳐서만 들어온다
     networks: [default, edge]
+        # 연구실 모델 터널(0012). 서버의 Docker 기본 브리지 주소(172.17.0.1)를 이 이름으로 부른다
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       migrate:
         condition: service_completed_successfully

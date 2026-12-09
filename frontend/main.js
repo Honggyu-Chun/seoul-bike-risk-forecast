@@ -6,15 +6,18 @@ const USE_MOCK = typeof CONFIG !== "undefined" ? CONFIG.USE_MOCK : true;
 const API_BASE_URL = typeof CONFIG !== "undefined" ? CONFIG.API_BASE_URL : "http://127.0.0.1:8100";
 const SEOUL_BIKE_API_KEY = typeof CONFIG !== "undefined" ? CONFIG.SEOUL_BIKE_API_KEY : "";
 
-// 계정 스크립트(script.js)와 공유하는 로컬 즐겨찾기 키 (비로그인/모의 모드 호환용)
+// 계정 스크립트(script.js)와 공유하는 로컬 즐겨찾기 키 (모의 모드용)
 const FAVORITES_STORAGE_KEY = "cycleon_favorites";
 
-// 가천대학교 글로벌캠퍼스(성남) 기준 좌표 및 주소
-const GACHON_GLOBAL_CAMPUS = {
-  name: "가천대학교 글로벌캠퍼스",
-  address: "경기도 성남시 수정구 성남대로 1342",
-  latitude: 37.4507,
-  longitude: 127.1288
+// 상세 화면 복귀 시 검색 조건 및 추천 결과 복원용 세션 스토리지 키
+const SEARCH_STATE_STORAGE_KEY = "cycleon_saved_search_state";
+
+// 서울 강남역 기준 기본 좌표 및 주소 (초기 예시 위치)
+const DEFAULT_LOCATION = {
+  name: "강남역",
+  address: "서울특별시 강남구 강남대로 지하 396",
+  latitude: 37.4979,
+  longitude: 127.0276
 };
 
 // 카카오맵 인스턴스 및 마커 관리 객체
@@ -33,7 +36,7 @@ const REASON_MESSAGES = {
   base_inventory_unavailable: "기준 정각 재고 자료 없음",
   base_inventory_stale: "기준 정각 재고 갱신 지연",
   ai_unavailable: "AI 예측 서버 일시 연결 지연",
-  no_station_within_radius: "선택한 반경 내에 대여소가 없습니다. 위에서 반경을 넓혀 다시 조회해 보세요.",
+  no_station_within_radius: "선택한 반경 내에 대여소가 없습니다. 반경을 넓히거나 서울 시내의 다른 위치를 검색해 주세요.",
   no_fresh_positive_eligible_prediction: "현재 반경 내 조건을 충족하는 추천 대여소가 없습니다.",
   recommendation_policy_not_selected: "추천 정책이 보류된 상태입니다."
 };
@@ -74,8 +77,8 @@ function buildMockHourlyByDayType(baseHours) {
 
 // 모의 데이터 (백엔드 Public Schema 구조 100% 동일 - 현재 중심 좌표 기준 동적 생성)
 function createMockStations(
-  centerLat = GACHON_GLOBAL_CAMPUS.latitude,
-  centerLon = GACHON_GLOBAL_CAMPUS.longitude
+  centerLat = DEFAULT_LOCATION.latitude,
+  centerLon = DEFAULT_LOCATION.longitude
 ) {
   const now = Date.now();
   const baseHour = new Date();
@@ -146,8 +149,8 @@ function createMockStations(
 
 // 모의 반경 내 일반 대여소 (지도 전체 대여소 표시용)
 function createMockNearbyStations(
-  centerLat = GACHON_GLOBAL_CAMPUS.latitude,
-  centerLon = GACHON_GLOBAL_CAMPUS.longitude
+  centerLat = DEFAULT_LOCATION.latitude,
+  centerLon = DEFAULT_LOCATION.longitude
 ) {
   const now = Date.now();
   return [
@@ -220,17 +223,123 @@ let mockReportState = {
 };
 
 let appState = {
-  locationText: GACHON_GLOBAL_CAMPUS.name,
-  lastGeocodedQuery: GACHON_GLOBAL_CAMPUS.name,
-  currentAddress: `${GACHON_GLOBAL_CAMPUS.address} (${GACHON_GLOBAL_CAMPUS.name})`,
-  latitude: GACHON_GLOBAL_CAMPUS.latitude, // 가천대학교 글로벌캠퍼스(성남) 좌표
-  longitude: GACHON_GLOBAL_CAMPUS.longitude,
+  locationText: DEFAULT_LOCATION.name,
+  lastGeocodedQuery: DEFAULT_LOCATION.name,
+  isUsingCurrentGps: false,
+  currentAddress: "",
+  latitude: DEFAULT_LOCATION.latitude,
+  longitude: DEFAULT_LOCATION.longitude,
   horizonHours: 1,
   radiusM: 500,
   supportedTargets: [],
   recommendedList: [],
-  nearbyStations: []
+  nearbyStations: [],
+  lastResultMeta: { abstained: false, reason: null }
 };
+
+function saveSearchStateToSession(isResultOpen = true) {
+  try {
+    sessionStorage.setItem(
+      SEARCH_STATE_STORAGE_KEY,
+      JSON.stringify({
+        isResultOpen,
+        appState: {
+          locationText: appState.locationText,
+          lastGeocodedQuery: appState.lastGeocodedQuery,
+          isUsingCurrentGps: appState.isUsingCurrentGps,
+          currentAddress: appState.currentAddress,
+          latitude: appState.latitude,
+          longitude: appState.longitude,
+          horizonHours: appState.horizonHours,
+          radiusM: appState.radiusM,
+          supportedTargets: appState.supportedTargets,
+          recommendedList: appState.recommendedList,
+          nearbyStations: appState.nearbyStations,
+          lastResultMeta: appState.lastResultMeta
+        }
+      })
+    );
+  } catch (e) {}
+}
+
+function clearSavedSearchState() {
+  try {
+    sessionStorage.removeItem(SEARCH_STATE_STORAGE_KEY);
+  } catch (e) {}
+}
+
+function applySavedSearchStateToUI() {
+  const locInput = document.getElementById("locationInput");
+  if (locInput) {
+    locInput.value = appState.locationText;
+  }
+
+  document.querySelectorAll("#horizonGroup .time-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.horizon) === appState.horizonHours);
+  });
+
+  syncRadiusButtons(appState.radiusM);
+}
+
+// 실제 기기 GPS 좌표로 실제 현재 위치 주소를 조회해 appState.currentAddress 및 화면에 반영
+async function detectRealCurrentAddress(updateDomDirectly = true) {
+  const addrEl = document.getElementById("currentAddressText");
+  if (updateDomDirectly && addrEl && !appState.currentAddress) {
+    addrEl.textContent = "현재 위치: 실제 위치 확인 중...";
+  }
+
+  if (!navigator.geolocation) {
+    appState.currentAddress = "브라우저에서 위치 기능을 지원하지 않습니다";
+    if (updateDomDirectly && addrEl) {
+      addrEl.textContent = `현재 위치: ${appState.currentAddress}`;
+    }
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const gpsLat = pos.coords.latitude;
+        const gpsLon = pos.coords.longitude;
+
+        let resolvedAddr = await reverseGeocodeCoords(gpsLat, gpsLon);
+
+        if (!USE_MOCK) {
+          try {
+            const res = await apiFetch(`/api/places/reverse?lat=${gpsLat}&lon=${gpsLon}`);
+            if (res.ok) {
+              const addrData = await res.json();
+              const serverAddr = addrData.road_address || addrData.address;
+              if (serverAddr) {
+                resolvedAddr = serverAddr;
+              }
+            }
+          } catch (e) {}
+        }
+
+        if (!resolvedAddr) {
+          resolvedAddr = `위도 ${gpsLat.toFixed(4)}, 경도 ${gpsLon.toFixed(4)}`;
+        }
+
+        appState.currentAddress = resolvedAddr;
+        if (updateDomDirectly && addrEl) {
+          addrEl.textContent = `현재 위치: ${resolvedAddr}`;
+        }
+        resolve({ lat: gpsLat, lon: gpsLon, address: resolvedAddr });
+      },
+      () => {
+        if (!appState.currentAddress) {
+          appState.currentAddress = "위치 권한 필요 (브라우저 위치 허용 시 실제 위치 표시)";
+        }
+        if (updateDomDirectly && addrEl) {
+          addrEl.textContent = `현재 위치: ${appState.currentAddress}`;
+        }
+        resolve(null);
+      },
+      { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+    );
+  });
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
   if (document.body.classList.contains("detail-page")) {
@@ -243,18 +352,38 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  // 초기 화면 입력창을 '가천대학교 글로벌캠퍼스'로 동기화
-  const locInput = document.getElementById("locationInput");
-  if (locInput) {
-    locInput.value = appState.locationText;
+  // 상세 페이지에서 돌아온 경우 저장된 검색 조건 및 추천 결과 복원
+  let restored = null;
+  try {
+    const rawSaved = sessionStorage.getItem(SEARCH_STATE_STORAGE_KEY);
+    if (rawSaved) {
+      restored = JSON.parse(rawSaved);
+      clearSavedSearchState();
+    }
+  } catch (e) {}
+
+  if (restored && restored.appState) {
+    Object.assign(appState, restored.appState);
   }
 
+  applySavedSearchStateToUI();
   updateCurrentTimeBadge();
   initKakaoMaps();
   bindMainEvents();
 
-  // 초기 화면 로드 시 '가천대학교 글로벌캠퍼스(성남)' 좌표 기준으로 지도 및 예시 대여소 핀 로드
-  await refreshSearchMapPreview();
+  if (restored && restored.isResultOpen) {
+    const meta = appState.lastResultMeta || { abstained: false, reason: null };
+    renderResultView(
+      appState.recommendedList || [],
+      Boolean(meta.abstained),
+      meta.reason || null,
+      appState.nearbyStations || []
+    );
+  } else {
+    await refreshSearchMapPreview();
+  }
+
+  detectRealCurrentAddress(true);
 
   if (!USE_MOCK) {
     await syncServerStatus();
@@ -265,7 +394,6 @@ document.addEventListener("DOMContentLoaded", async () => {
    좌표 -> 한글 주소 역지오코딩 (카카오 우선 + 무료 오픈API 백업)
 ========================================== */
 async function reverseGeocodeCoords(lat, lon) {
-  // 1. 카카오 Geocoder 시도
   if (typeof kakao !== "undefined" && kakao.maps && kakao.maps.services) {
     const kakaoAddr = await new Promise((resolve) => {
       try {
@@ -287,7 +415,6 @@ async function reverseGeocodeCoords(lat, lon) {
     if (kakaoAddr) return kakaoAddr;
   }
 
-  // 2. 카카오 실패 또는 file:// 실행 시 한국어 OpenStreetMap Nominatim 백업 호출
   try {
     const res = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=json&accept-language=ko&lat=${lat}&lon=${lon}`
@@ -344,7 +471,15 @@ function initKakaoMaps() {
     });
   }
 
-  if (appState.nearbyStations && appState.nearbyStations.length > 0) {
+  const resultView = document.getElementById("resultView");
+  if (resultView && !resultView.hidden && resultKakaoMap) {
+    updateKakaoMapMarkers(
+      resultKakaoMap,
+      resultMapOverlays,
+      appState.recommendedList || [],
+      appState.nearbyStations || []
+    );
+  } else if (appState.nearbyStations && appState.nearbyStations.length > 0) {
     updateKakaoMapMarkers(
       searchKakaoMap,
       searchMapOverlays,
@@ -354,7 +489,6 @@ function initKakaoMaps() {
   }
 }
 
-// 두 위경도 좌표 간 직선거리(m) 계산 (하버사인 공식)
 function getDistanceMeters(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -368,7 +502,6 @@ function getDistanceMeters(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// 서울 열린데이터광장 실시간 따릉이 데이터 조회 (인증키 입력 시 실제 데이터 호출)
 async function loadRealSeoulBikeStations(centerLat, centerLon, radiusM) {
   if (!SEOUL_BIKE_API_KEY) return null;
 
@@ -438,11 +571,9 @@ async function loadRealSeoulBikeStations(centerLat, centerLon, radiusM) {
   }
 }
 
-// 카카오맵 위에 현재 위치 + 추천 대여소(1~3순위) + 주변 후보지 마커 그리기
 function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], nearbyStations = []) {
   if (!mapInstance || typeof kakao === "undefined" || !kakao.maps) return;
 
-  // 기존 오버레이/원 초기화
   overlayStore.forEach((item) => item.setMap(null));
   overlayStore.length = 0;
 
@@ -450,11 +581,9 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
   mapInstance.relayout();
   mapInstance.setCenter(centerCoords);
 
-  // 반경 크기에 맞게 지도 줌 레벨 조정
   const zoomLevel = appState.radiusM <= 500 ? 4 : appState.radiusM <= 1000 ? 5 : 6;
   mapInstance.setLevel(zoomLevel);
 
-  // 1. 탐색 반경 원 표시
   const radiusCircle = new kakao.maps.Circle({
     center: centerCoords,
     radius: appState.radiusM,
@@ -468,11 +597,11 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
   radiusCircle.setMap(mapInstance);
   overlayStore.push(radiusCircle);
 
-  // 2. 현재(선택) 위치 파란색 점 마커 표시
+  const centerPinLabel = appState.isUsingCurrentGps ? "현재 위치" : "검색 위치";
   const myLocHtml = `
     <div style="display:flex; align-items:center; gap:5px; background:#ffffff; border:2px solid #2563eb; border-radius:999px; padding:4px 10px; box-shadow:0 2px 8px rgba(0,0,0,0.18); font-size:12px; font-weight:700; color:#1e3a8a; white-space:nowrap;">
       <span style="width:10px; height:10px; border-radius:50%; background:#2563eb; display:inline-block;"></span>
-      현재 위치
+      ${centerPinLabel}
     </div>
   `;
   const myLocOverlay = new kakao.maps.CustomOverlay({
@@ -484,13 +613,12 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
   myLocOverlay.setMap(mapInstance);
   overlayStore.push(myLocOverlay);
 
-  // 3. 반경 내 일반 주변 후보지 마커 표시
   const recIds = new Set(recommendedList.map((st) => st.station_id));
   const others = (nearbyStations || []).filter(
     (st) => !recIds.has(st.station_id) && typeof st.latitude === "number" && typeof st.longitude === "number"
   );
 
-  others.slice(0, 20).forEach((st) => {
+  others.forEach((st) => {
     const pos = new kakao.maps.LatLng(st.latitude, st.longitude);
     const invText =
       st.latest_inventory !== null && st.latest_inventory !== undefined
@@ -525,7 +653,6 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
     overlayStore.push(overlay);
   });
 
-  // 4. 추천 1~3순위 대여소 강조 마커 표시
   recommendedList.slice(0, 3).forEach((st, idx) => {
     if (typeof st.latitude !== "number" || typeof st.longitude !== "number") return;
     const pos = new kakao.maps.LatLng(st.latitude, st.longitude);
@@ -570,7 +697,6 @@ function updateKakaoMapMarkers(mapInstance, overlayStore, recommendedList = [], 
   });
 }
 
-// 검색 화면 지도에 주변 따릉이 후보지(서울 외 지역은 예시 데이터) 즉시 미리보기 로드
 async function refreshSearchMapPreview() {
   const realNearby = await loadRealSeoulBikeStations(
     appState.latitude,
@@ -588,21 +714,8 @@ async function refreshSearchMapPreview() {
   updateKakaoMapMarkers(searchKakaoMap, searchMapOverlays, candidates.slice(0, 3), candidates);
 }
 
-// 카카오 장소/주소 검색으로 좌표 이동 (실패 시 무료 오픈API로 대체 검색)
 function searchKakaoKeywordAndMove(keyword, isInitial = false) {
   return new Promise(async (resolve) => {
-    const compact = keyword.replace(/\s+/g, "");
-    // '가천대학교' 입력 시 인천 메디컬캠퍼스가 아닌 성남 글로벌캠퍼스 좌표로 정확히 연결
-    if (compact === "가천대학교" || compact === "가천대학교글로벌캠퍼스") {
-      appState.latitude = GACHON_GLOBAL_CAMPUS.latitude;
-      appState.longitude = GACHON_GLOBAL_CAMPUS.longitude;
-      appState.currentAddress = `${GACHON_GLOBAL_CAMPUS.address} (${GACHON_GLOBAL_CAMPUS.name})`;
-      appState.lastGeocodedQuery = keyword;
-      await refreshSearchMapPreview();
-      resolve(true);
-      return;
-    }
-
     const fallbackSearch = async () => {
       try {
         const res = await fetch(
@@ -613,6 +726,7 @@ function searchKakaoKeywordAndMove(keyword, isInitial = false) {
           appState.latitude = parseFloat(list[0].lat);
           appState.longitude = parseFloat(list[0].lon);
           appState.lastGeocodedQuery = keyword;
+          appState.isUsingCurrentGps = false;
           await refreshSearchMapPreview();
           return true;
         }
@@ -640,6 +754,7 @@ function searchKakaoKeywordAndMove(keyword, isInitial = false) {
         appState.latitude = parseFloat(first.y);
         appState.longitude = parseFloat(first.x);
         appState.lastGeocodedQuery = keyword;
+        appState.isUsingCurrentGps = false;
         await refreshSearchMapPreview();
         resolve(true);
         return;
@@ -651,6 +766,7 @@ function searchKakaoKeywordAndMove(keyword, isInitial = false) {
           appState.latitude = parseFloat(addrData[0].y);
           appState.longitude = parseFloat(addrData[0].x);
           appState.lastGeocodedQuery = keyword;
+          appState.isUsingCurrentGps = false;
           await refreshSearchMapPreview();
           resolve(true);
         } else {
@@ -681,6 +797,16 @@ async function apiFetch(path, options = {}) {
     headers,
     credentials: "include"
   });
+}
+
+async function parseApiError(response, fallbackMsg) {
+  try {
+    const data = await response.json();
+    if (data && data.error && data.error.message) {
+      return data.error.message;
+    }
+  } catch (e) {}
+  return fallbackMsg;
 }
 
 // GET /api/status 호출 -> 기준 정각(base_at) 및 supported_targets 동기화
@@ -726,7 +852,6 @@ function syncRadiusButtons(radiusValue) {
 }
 
 function bindMainEvents() {
-  // 이용 예정 시간 선택 (1시간 / 2시간 / 3시간 뒤)
   document.querySelectorAll("#horizonGroup .time-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#horizonGroup .time-btn").forEach((b) => b.classList.remove("active"));
@@ -735,7 +860,6 @@ function bindMainEvents() {
     });
   });
 
-  // 메인 화면 반경 선택 -> 지도 원 및 후보지 즉시 갱신
   document.querySelectorAll("#searchRadiusGroup .radius-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       syncRadiusButtons(btn.dataset.radius);
@@ -743,7 +867,6 @@ function bindMainEvents() {
     });
   });
 
-  // 추천 결과 화면 반경 선택 -> 즉시 재조회
   document.querySelectorAll("#resultRadiusGroup .radius-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       syncRadiusButtons(btn.dataset.radius);
@@ -751,7 +874,6 @@ function bindMainEvents() {
     });
   });
 
-  // 현재 위치 버튼 -> GPS 좌표 취득 + 이중 역지오코딩 주소 변환 + 지도 이동
   document.getElementById("currentLocBtn").addEventListener("click", () => {
     const input = document.getElementById("locationInput");
     if (!navigator.geolocation) {
@@ -765,11 +887,10 @@ function bindMainEvents() {
       async (pos) => {
         appState.latitude = pos.coords.latitude;
         appState.longitude = pos.coords.longitude;
+        appState.isUsingCurrentGps = true;
 
-        // 1. 카카오 + Nominatim 이중 역지오코딩으로 실제 한글 주소 변환
         let resolvedAddr = await reverseGeocodeCoords(appState.latitude, appState.longitude);
 
-        // 2. 백엔드 연결 모드일 경우 서버 역지오코딩 우선 확인
         if (!USE_MOCK) {
           try {
             const res = await apiFetch(
@@ -788,10 +909,8 @@ function bindMainEvents() {
           } catch (e) {}
         }
 
-        // 3. 주변 따릉이 후보지 및 지도 먼저 갱신
         await refreshSearchMapPreview();
 
-        // 4. 역지오코딩이 모두 실패했을 경우 가장 가까운 대여소명 또는 좌표로 안전하게 표시
         if (!resolvedAddr) {
           const nearest = appState.nearbyStations && appState.nearbyStations[0];
           resolvedAddr = nearest
@@ -811,7 +930,6 @@ function bindMainEvents() {
     );
   });
 
-  // 대여소 추천받기 버튼 (01_메인화면 -> 02_추천결과화면)
   document.getElementById("recommendBtn").addEventListener("click", async () => {
     const keyword = document.getElementById("locationInput").value.trim();
     if (!keyword) {
@@ -821,6 +939,7 @@ function bindMainEvents() {
     appState.locationText = keyword;
 
     if (keyword !== appState.lastGeocodedQuery) {
+      appState.isUsingCurrentGps = false;
       if (!USE_MOCK) {
         const ok = await resolvePlaceKeyword(keyword);
         if (!ok) return;
@@ -833,8 +952,8 @@ function bindMainEvents() {
     await fetchAndShowRecommendations();
   });
 
-  // 다시 검색하기 버튼 (02_추천결과화면 -> 01_메인화면)
   document.getElementById("resetSearchBtn").addEventListener("click", async () => {
+    clearSavedSearchState();
     document.getElementById("resultView").hidden = true;
     document.getElementById("searchView").hidden = false;
     hideBanner("statusBanner");
@@ -842,7 +961,6 @@ function bindMainEvents() {
   });
 }
 
-// GET /api/places?query= 장소·주소 검색 (places.py PlacesResponse 반영)
 async function resolvePlaceKeyword(keyword) {
   try {
     const res = await apiFetch(`/api/places?query=${encodeURIComponent(keyword)}`);
@@ -868,18 +986,35 @@ async function resolvePlaceKeyword(keyword) {
       const listText = candidates
         .map((c, i) => `${i + 1}. ${c.name} (${c.road_address || c.address})`)
         .join("\n");
-      const pick = prompt(`검색된 서울 내 장소 중 번호를 선택하세요:\n\n${listText}`, "1");
+
+      const pick = prompt(
+        `검색된 서울 내 장소 중 번호를 선택하세요:\n\n${listText}`,
+        "1"
+      );
+
       if (pick === null) return false;
-      const pickIdx = Number(pick) - 1;
-      if (pickIdx >= 0 && pickIdx < candidates.length) {
-        chosen = candidates[pickIdx];
+
+      const trimmedPick = pick.trim();
+      const pickNum = Number(trimmedPick);
+
+      if (
+        !/^[1-9]\d*$/.test(trimmedPick) ||
+        !Number.isSafeInteger(pickNum) ||
+        pickNum > candidates.length
+      ) {
+        alert(`올바른 번호를 입력해 주세요. (1~${candidates.length})`);
+        return false;
       }
+
+      const pickIdx = pickNum - 1;
+      chosen = candidates[pickIdx];
     }
 
     appState.latitude = chosen.latitude;
     appState.longitude = chosen.longitude;
     appState.locationText = chosen.name;
     appState.lastGeocodedQuery = chosen.name;
+    appState.isUsingCurrentGps = false;
     document.getElementById("locationInput").value = chosen.name;
     return true;
   } catch (e) {
@@ -955,7 +1090,6 @@ function calcAvailableProb(item) {
   return null;
 }
 
-// 반경 내 전체 대여소 조회 (서울시 실시간 API 우선, 없으면 백엔드/모의 데이터)
 async function fetchNearbyStations(lat, lon, radiusM, targetAt) {
   const realNearby = await loadRealSeoulBikeStations(lat, lon, radiusM);
   if (realNearby && realNearby.length > 0) {
@@ -1028,7 +1162,7 @@ async function fetchAndShowRecommendations() {
       appState.nearbyStations =
         realNearby && realNearby.length > 0
           ? realNearby
-          : await fetchNearbyStations(appState.latitude, appState.longitude, appState.radiusM);
+          : await fetchNearbyStations(appState.latitude, appState.longitude, appState.radiusM, selectedTargetAt);
     } else {
       if (appState.supportedTargets.length < appState.horizonHours) {
         await syncServerStatus();
@@ -1099,21 +1233,34 @@ async function fetchAndShowRecommendations() {
 }
 
 function renderResultView(list, abstained, reason, nearbyStations = []) {
+  appState.lastResultMeta = { abstained: Boolean(abstained), reason: reason || null };
+
   const totalNearbyCount = nearbyStations.length;
   const nearbySuffix = totalNearbyCount > 0 ? ` · 반경 내 대여소 ${totalNearbyCount}곳` : "";
 
   document.getElementById("selectedSummaryText").textContent =
     `선택 위치: ${appState.locationText} · 이용 예정: ${appState.horizonHours}시간 뒤 · 반경: ${appState.radiusM.toLocaleString()}m${nearbySuffix}`;
+
+  const currentAddrLabel = appState.currentAddress || "실제 위치 확인 중...";
   document.getElementById("currentAddressText").textContent =
-    `현재 위치: ${appState.currentAddress}`;
+    `현재 위치: ${currentAddrLabel}`;
+
+  if (!appState.currentAddress) {
+    detectRealCurrentAddress(true);
+  }
 
   const container = document.getElementById("recommendCardsContainer");
   container.innerHTML = "";
 
   if (abstained || list.length === 0) {
     const msg =
-      REASON_MESSAGES[reason] ||
-      "현재 선택한 위치 주변에 추천할 수 있는 대여소가 없습니다.";
+      reason === "no_station_within_radius"
+        ? appState.radiusM >= 1500
+          ? "선택한 위치의 최대 검색 반경(1,500m) 내에 따릉이 대여소가 없습니다. 서울시 따릉이 서비스 지역인지 확인하거나 서울 내 다른 위치를 검색해 주세요."
+          : "선택한 반경 내에 따릉이 대여소가 없습니다. 검색 반경을 넓히거나 다른 위치를 검색해 주세요."
+        : REASON_MESSAGES[reason] ||
+          "현재 선택한 위치 주변에 추천할 수 있는 대여소가 없습니다.";
+
     container.innerHTML = `<div class="empty-rec-box">${msg}</div>`;
   } else {
     list.slice(0, 3).forEach((st, idx) => {
@@ -1167,11 +1314,14 @@ function renderResultView(list, abstained, reason, nearbyStations = []) {
   document.getElementById("searchView").hidden = true;
   document.getElementById("resultView").hidden = false;
 
-  // resultView가 화면에 표시된 직후 카카오맵 레이아웃 재계산 및 마커 표시
   updateKakaoMapMarkers(resultKakaoMap, resultMapOverlays, list, nearbyStations);
 }
 
 function goToStationDetail(station) {
+  const resultView = document.getElementById("resultView");
+  const isResultOpen = resultView ? !resultView.hidden : false;
+  saveSearchStateToSession(isResultOpen);
+
   sessionStorage.setItem("selectedStationDetail", JSON.stringify(station));
   window.location.href = "station-detail.html";
 }
@@ -1211,15 +1361,25 @@ function renderHourlyAverageChart(chartEl, hourlyAvgData, nowHour) {
     .join("");
 
   const rightCard = chartEl.closest(".detail-card");
-  if (rightCard && resolvedAvg.days) {
+
+  if (rightCard) {
     let avgNote = rightCard.querySelector(".avg-period-note");
+
     if (!avgNote) {
       avgNote = document.createElement("p");
       avgNote.className = "detail-footnote avg-period-note";
       rightCard.appendChild(avgNote);
     }
+
     const dayLabel = DAY_TYPE_LABELS[resolvedAvg.day_type] || "전체";
-    avgNote.textContent = `※ 최근 ${resolvedAvg.days}일(${dayLabel}) 실측 수집분 기준 시간대별 평균 수량입니다.`;
+
+    if (Number(resolvedAvg.days) > 0) {
+      avgNote.textContent =
+        `※ 최근 ${resolvedAvg.days}일(${dayLabel}) 실측 수집분 기준 시간대별 평균 수량입니다.`;
+    } else {
+      avgNote.textContent =
+        `※ ${dayLabel} 시간대별 평균 데이터가 없습니다.`;
+    }
   }
 }
 
@@ -1229,7 +1389,6 @@ async function initDetailPage() {
 
   document.getElementById("detailStationName").textContent = station.name || station.station_id;
 
-  // 상세 페이지 카카오맵 초기화 및 대여소 마커·길찾기 링크 표시
   const detailMapEl = document.getElementById("detailMapBox");
   if (
     detailMapEl &&
@@ -1417,11 +1576,38 @@ async function initDetailPage() {
           const res = await apiFetch(
             `/api/stations/${encodeURIComponent(station.station_id)}/hourly-average?day_type=${tab.key}`
           );
-          if (res.ok) {
-            const nextAvg = await res.json();
-            renderHourlyAverageChart(chartEl, nextAvg, nowHour);
+
+          if (!res.ok) {
+            throw new Error("요일별 데이터 조회 실패");
           }
-        } catch (e) {}
+
+          const nextAvg = await res.json();
+
+          if (!nextAvg || Number(nextAvg.days) === 0) {
+            renderHourlyAverageChart(
+              chartEl,
+              {
+                day_type: tab.key,
+                days: 0,
+                hours: []
+              },
+              nowHour
+            );
+            return;
+          }
+
+          renderHourlyAverageChart(chartEl, nextAvg, nowHour);
+        } catch (e) {
+          renderHourlyAverageChart(
+            chartEl,
+            {
+              day_type: tab.key,
+              days: 0,
+              hours: []
+            },
+            nowHour
+          );
+        }
       });
       tabBar.appendChild(btn);
     });
@@ -1431,8 +1617,23 @@ async function initDetailPage() {
 
   renderHourlyAverageChart(chartEl, hourlyAvgData, nowHour);
 
+  // 즐겨찾기 버튼 상태 동기화 (로그인 시에만 서버 목록 확인)
   const favBtn = document.getElementById("addFavoriteDetailBtn");
-  const isAlreadySaved = getSavedFavorites().some((item) => item.station_id === station.station_id);
+  let isAlreadySaved = false;
+
+  if (USE_MOCK) {
+    isAlreadySaved = getSavedFavorites().some((item) => item.station_id === station.station_id);
+  } else if (station.station_id) {
+    try {
+      const favListRes = await apiFetch("/api/me/favorites");
+      if (favListRes.ok) {
+        const favData = await favListRes.json();
+        const serverItems = Array.isArray(favData.items) ? favData.items : [];
+        isAlreadySaved = serverItems.some((item) => item.station_id === station.station_id);
+      }
+    } catch (e) {}
+  }
+
   if (isAlreadySaved) {
     favBtn.textContent = "즐겨찾기 저장됨";
   }
@@ -1444,13 +1645,33 @@ async function initDetailPage() {
           method: "POST",
           body: JSON.stringify({ station_id: station.station_id })
         });
-        if (res.ok) {
-          saveLocalFavorite(station);
+
+        if (res.ok || res.status === 201) {
           favBtn.textContent = "즐겨찾기 저장됨";
           alert(`'${station.name || station.station_id}' 대여소가 내 즐겨찾기에 추가되었습니다.`);
           return;
         }
-      } catch (e) {}
+
+        // 이미 있는 대여소는 200(res.ok)으로 온다. 409는 favorites_limit(개수 제한이 다 참)
+        if (res.status === 409) {
+          alert(await parseApiError(res, "즐겨찾기는 20개까지 저장할 수 있습니다. 프로필에서 정리한 뒤 다시 시도해 주세요."));
+          return;
+        }
+
+        if (res.status === 401) {
+          if (confirm("즐겨찾기 저장은 로그인 후 이용할 수 있습니다.\n로그인 페이지로 이동할까요?")) {
+            window.location.href = "login.html";
+          }
+          return;
+        }
+
+        const errMsg = await parseApiError(res, "즐겨찾기 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        alert(errMsg);
+        return;
+      } catch (e) {
+        alert("서버와 연결할 수 없어 즐겨찾기를 등록하지 못했습니다.");
+        return;
+      }
     }
 
     const savedList = getSavedFavorites();
@@ -1493,11 +1714,23 @@ async function initReportPage() {
 
       try {
         const res = await apiFetch("/api/me/views", { method: "DELETE" });
-        if (res.ok || res.status === 204) {
-          await loadAndRenderReport(weekSelect?.value);
+
+        if (!res.ok) {
+          showBanner(
+            "reportBanner",
+            "기록 삭제에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+            true
+          );
+          return;
         }
+
+        await loadAndRenderReport(weekSelect?.value);
       } catch (e) {
-        showBanner("reportBanner", "기록 삭제 중 오류가 발생했습니다.", true);
+        showBanner(
+          "reportBanner",
+          "서버 연결 문제로 기록을 삭제하지 못했습니다.",
+          true
+        );
       }
     });
   }
@@ -1546,8 +1779,11 @@ async function loadAndRenderReport(selectedWeek = null) {
       if (!res.ok) throw new Error("리포트 조회 실패");
       reportData = await res.json();
     } catch (e) {
-      showBanner("reportBanner", "마이 리포트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.", true, () =>
-        loadAndRenderReport(selectedWeek)
+      showBanner(
+        "reportBanner",
+        "마이 리포트를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        true,
+        () => loadAndRenderReport(selectedWeek)
       );
       return;
     }
@@ -1684,18 +1920,34 @@ async function updateViewRentedStatus(viewId, rentedValue, currentWeek) {
 
 async function deleteSingleView(viewId, currentWeek) {
   if (USE_MOCK) {
-    mockReportState.items = mockReportState.items.filter((it) => it.id !== viewId);
+    mockReportState.items = mockReportState.items.filter(
+      (it) => it.id !== viewId
+    );
     await loadAndRenderReport(currentWeek);
     return;
   }
 
   try {
-    const res = await apiFetch(`/api/me/views/${viewId}`, { method: "DELETE" });
-    if (res.ok || res.status === 204) {
-      await loadAndRenderReport(currentWeek);
+    const res = await apiFetch(`/api/me/views/${viewId}`, {
+      method: "DELETE"
+    });
+
+    if (!res.ok) {
+      showBanner(
+        "reportBanner",
+        "기록 삭제에 실패했습니다. 다시 시도해 주세요.",
+        true
+      );
+      return;
     }
+
+    await loadAndRenderReport(currentWeek);
   } catch (e) {
-    showBanner("reportBanner", "기록 삭제에 실패했습니다.", true);
+    showBanner(
+      "reportBanner",
+      "서버 연결 문제로 기록을 삭제하지 못했습니다.",
+      true
+    );
   }
 }
 
