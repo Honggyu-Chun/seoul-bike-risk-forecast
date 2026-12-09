@@ -323,6 +323,41 @@ document.addEventListener("DOMContentLoaded", async function () {
     } catch (e) {}
   }
 
+  // 즐겨찾기 목록. 백엔드는 target_at(GET /api/status의 supported_targets 중 하나)을 줄 때만
+  // 현재 수량과 확률을 함께 준다. 배지 문구가 "1시간 뒤"라서 첫 번째 값을 쓴다.
+  // 이용 시각을 못 받으면 목록만 받고, 정각이 지나 409가 오면 본문의 새 선택지로 한 번 다시 부른다.
+  async function fetchFavoritesWithLive() {
+    let targetAt = null;
+    try {
+      const statusRes = await accountApiFetch("/api/status");
+      if (statusRes.ok) {
+        const status = await statusRes.json();
+        targetAt = status?.supported_targets?.[0] || null;
+      }
+    } catch (e) {}
+
+    if (!targetAt) {
+      console.warn("이용 시각을 받지 못해 즐겨찾기 목록만 불러옵니다.");
+      return accountApiFetch("/api/me/favorites");
+    }
+
+    const withTarget = (t) => accountApiFetch(`/api/me/favorites?target_at=${encodeURIComponent(t)}`);
+    const res = await withTarget(targetAt);
+    if (res.status !== 409) return res;
+
+    let freshTarget = null;
+    try {
+      const body = await res.json();
+      freshTarget = body?.error?.supported_targets?.[0] || null;
+    } catch (e) {}
+    if (freshTarget) {
+      const retry = await withTarget(freshTarget);
+      if (retry.ok) return retry;
+    }
+    console.warn("즐겨찾기 예측 시각이 맞지 않아 목록만 불러옵니다:", targetAt);
+    return accountApiFetch("/api/me/favorites");
+  }
+
   async function loadProfileAndFavorites() {
     if (USE_MOCK) {
       renderMockFavoritesOnly();
@@ -332,7 +367,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     try {
       const [meRes, favRes] = await Promise.all([
         accountApiFetch("/api/me"),
-        accountApiFetch("/api/me/favorites")
+        fetchFavoritesWithLive()
       ]);
 
       // 로그인하지 않은 경우 로그인 페이지로 이동
